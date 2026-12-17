@@ -3,7 +3,7 @@ mod common;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use common::{get, post_form, test_state_with, valid_fields};
+use common::{get, post_form, post_form_from, post_form_no_peer, test_state_with, valid_fields};
 use team12401::mailer::RecordingMailer;
 use team12401::spam::sign_token;
 use team12401::views::now_unix;
@@ -300,4 +300,47 @@ async fn sponsors_get_includes_fresh_token() {
     assert!(!digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()));
     assert_eq!(hex.len(), 64);
     assert!(hex.chars().all(|c| c.is_ascii_hexdigit()));
+}
+
+#[tokio::test]
+async fn unknown_peer_address_shares_one_fail_closed_bucket() {
+    let (state, mailer) = setup();
+    let fields = valid_fields(&token(&state));
+    let refs = as_refs(&fields);
+    // No ConnectInfo at all: every such request lands in the 0.0.0.0 bucket.
+    for i in 0..5 {
+        let (status, _, _) = post_form_no_peer(app(state.clone()), POST, &refs).await;
+        assert_eq!(status, 303, "post {i}");
+    }
+    let (status, _, _) = post_form_no_peer(app(state.clone()), POST, &refs).await;
+    assert_eq!(status, 429, "the shared bucket is exhausted");
+    assert_eq!(sent_count(&mailer), 5);
+    // A visitor whose address is known is not affected by the shared bucket.
+    let (status, _, _) = post(&state, &fields, None).await;
+    assert_eq!(status, 303);
+    assert_eq!(sent_count(&mailer), 6);
+}
+
+#[tokio::test]
+async fn each_known_peer_address_has_its_own_rate_limit_bucket() {
+    let (state, mailer) = setup();
+    let fields = valid_fields(&token(&state));
+    let refs = as_refs(&fields);
+    let a = std::net::SocketAddr::from(([10, 0, 0, 1], 1111));
+    let b = std::net::SocketAddr::from(([10, 0, 0, 2], 2222));
+    for _ in 0..5 {
+        assert_eq!(
+            post_form_from(app(state.clone()), POST, &refs, a).await.0,
+            303
+        );
+    }
+    assert_eq!(
+        post_form_from(app(state.clone()), POST, &refs, a).await.0,
+        429
+    );
+    assert_eq!(
+        post_form_from(app(state.clone()), POST, &refs, b).await.0,
+        303
+    );
+    assert_eq!(sent_count(&mailer), 6);
 }

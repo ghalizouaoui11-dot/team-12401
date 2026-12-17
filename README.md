@@ -18,6 +18,8 @@ Then open <http://localhost:8080>. Debug builds default to `MAIL_MODE=log`, so c
 cargo test    # unit and integration tests
 ```
 
+See [`TESTING.md`](TESTING.md) for the test layout, how to add tests and what CI runs.
+
 ### Windows ARM64 build prerequisites
 
 The `ring` crate (used by TLS) needs clang. Install the MSVC C++ build tools and LLVM (`winget install LLVM.LLVM`), and make sure `C:\Program Files\LLVM\bin` is on `PATH`.
@@ -52,4 +54,4 @@ docker run -d -p 8080:8080 --env-file .env team12401
 - To update content without rebuilding, mount your own folder over `/app/content` (and `/app/static` for images and PDFs) and set `CONTENT_DIR`/`STATIC_DIR` if you use other paths, then restart the container.
 - The image runs as a non-root user and has a health check on `/healthz`.
 
-CI (GitHub Actions) runs format, clippy, tests, a release build and a Docker build on every push.
+CI (GitHub Actions) runs format, clippy, tests, a release build, a Docker build and a container smoke test on every pull request and on pushes to `main`.

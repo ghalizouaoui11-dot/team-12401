@@ -77,6 +77,7 @@ async fn pages_render_in_both_languages() {
         ("/fr/sponsors", Lang::Fr, "sponsors_title"),
         ("/en/sponsors", Lang::En, "sponsors_title"),
         ("/fr/sponsors/thanks", Lang::Fr, "thanks_title"),
+        ("/en/sponsors/thanks", Lang::En, "thanks_title"),
     ];
     for (path, lang, key) in cases {
         let (status, _, body) = get(app(state.clone()), path).await;
@@ -362,4 +363,37 @@ async fn site_default_lang_drives_root_404_and_x_default() {
     )));
     let (_, _, sitemap) = get(app(state), "/sitemap.xml").await;
     assert!(sitemap.contains(&format!("hreflang=\"x-default\" href=\"{base}/en/team\"")));
+}
+
+#[tokio::test]
+async fn no_page_has_inline_script_or_style_in_either_language() {
+    let state = test_state();
+    let paths = [
+        "/fr/",
+        "/en/",
+        "/fr/team",
+        "/en/team",
+        "/fr/sponsors",
+        "/en/sponsors",
+        "/fr/sponsors/thanks",
+        "/en/sponsors/thanks",
+        "/fr/does-not-exist",
+        "/en/does-not-exist",
+    ];
+    for path in paths {
+        let (status, headers, body) = get(app(state.clone()), path).await;
+        assert!(status == 200 || status == 404, "{path}: {status}");
+        assert_eq!(headers["content-security-policy"], CSP, "{path}");
+        let lower = body.to_ascii_lowercase();
+        assert!(!lower.contains("<script"), "{path}: <script>");
+        assert!(!lower.contains("<style"), "{path}: <style>");
+        assert!(
+            !lower.contains("style=\""),
+            "{path}: inline style attribute"
+        );
+        assert!(!lower.contains("javascript:"), "{path}: javascript: URL");
+        for handler in [" onclick=", " onload=", " onerror=", " onsubmit="] {
+            assert!(!lower.contains(handler), "{path}: {handler}");
+        }
+    }
 }

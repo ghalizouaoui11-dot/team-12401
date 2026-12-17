@@ -369,4 +369,37 @@ mod tests {
         assert_eq!(Field::Organisation.id(), "organisation");
         assert_eq!(Field::Message.id(), "message");
     }
+
+    fn fixture_errors() -> Errors {
+        let e = |s: &str| s.to_string();
+        Errors {
+            required: e("E-required"),
+            too_short: e("E-too_short"),
+            too_long: e("E-too_long"),
+            invalid_email: e("E-invalid_email"),
+            invalid_phone: e("E-invalid_phone"),
+            invalid_interest: e("E-invalid_interest"),
+            too_many_links: e("E-too_many_links"),
+            expired: e("E-expired"),
+            rate_limited_title: e("x"),
+            rate_limited_body: e("x"),
+            send_failed_title: e("x"),
+            send_failed_body: e("x"),
+            not_found_title: e("x"),
+            not_found_body: e("x"),
+            back_home: e("x"),
+        }
+    }
+
+    #[test]
+    fn every_form_error_maps_to_its_own_message() {
+        let e = fixture_errors();
+        assert_eq!(FormError::Required.message(&e), "E-required");
+        assert_eq!(FormError::TooShort.message(&e), "E-too_short");
+        assert_eq!(FormError::TooLong.message(&e), "E-too_long");
+        assert_eq!(FormError::InvalidEmail.message(&e), "E-invalid_email");
+        assert_eq!(FormError::InvalidPhone.message(&e), "E-invalid_phone");
+        assert_eq!(FormError::InvalidInterest.message(&e), "E-invalid_interest");
+        assert_eq!(FormError::TooManyLinks.message(&e), "E-too_many_links");
+    }
 }

@@ -35,9 +35,14 @@ pub fn now_unix() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// Current calendar year (UTC), from days since the Unix epoch.
+/// Current calendar year (UTC).
 fn current_year() -> u64 {
-    let days = now_unix() / 86_400;
+    year_from_unix(now_unix())
+}
+
+/// Calendar year (UTC) of a Unix timestamp, from days since the epoch.
+fn year_from_unix(unix: u64) -> u64 {
+    let days = unix / 86_400;
     // Civil-from-days (Howard Hinnant), restricted to dates after 1970.
     let z = days + 719_468;
     let era = z / 146_097;
@@ -374,4 +379,202 @@ pub fn message_page(state: &AppState, lang: Lang, kind: MessageKind) -> Response
         },
         status,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::test_state;
+    use axum::body::to_bytes;
+
+    async fn body_of(res: Response) -> (StatusCode, String) {
+        let status = res.status();
+        let bytes = to_bytes(res.into_body(), 1 << 20).await.unwrap();
+        (status, String::from_utf8(bytes.to_vec()).unwrap())
+    }
+
+    fn scratch_dir(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("team12401-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("css")).unwrap();
+        dir
+    }
+
+    #[test]
+    fn asset_version_is_ten_hex_chars_and_stable() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("static");
+        let v = asset_version(&dir);
+        assert_eq!(v.len(), 10);
+        assert!(v.chars().all(|c| c.is_ascii_hexdigit()), "{v}");
+        assert_eq!(v, asset_version(&dir));
+        assert_ne!(v, "0000000000", "shipped stylesheet must be found");
+    }
+
+    #[test]
+    fn asset_version_changes_with_the_stylesheet() {
+        let dir = scratch_dir("asset-change");
+        let css = dir.join("css").join("site.css");
+        std::fs::write(&css, "a{color:red}").unwrap();
+        let first = asset_version(&dir);
+        std::fs::write(&css, "a{color:blue}").unwrap();
+        let second = asset_version(&dir);
+        std::fs::remove_dir_all(&dir).ok();
+        assert_ne!(first, second);
+    }
+
+    #[test]
+    fn asset_version_falls_back_when_css_is_missing() {
+        let dir = std::env::temp_dir().join(format!("team12401-nope-{}", std::process::id()));
+        assert_eq!(asset_version(&dir), "0000000000");
+    }
+
+    #[test]
+    fn trim_base_removes_every_trailing_slash() {
+        assert_eq!(trim_base("https://a.ma"), "https://a.ma");
+        assert_eq!(trim_base("https://a.ma/"), "https://a.ma");
+        assert_eq!(trim_base("https://a.ma//"), "https://a.ma");
+    }
+
+    #[test]
+    fn year_from_unix_handles_epoch_leap_days_and_new_year() {
+        assert_eq!(year_from_unix(0), 1970);
+        assert_eq!(year_from_unix(951_782_400), 2000); // 2000-02-29
+        assert_eq!(year_from_unix(1_709_251_199), 2024); // 2024-02-29 23:59:59
+        assert_eq!(year_from_unix(1_735_689_599), 2024); // 2024-12-31 23:59:59
+        assert_eq!(year_from_unix(1_735_689_600), 2025); // 2025-01-01 00:00:00
+    }
+
+    #[test]
+    fn current_year_is_plausible() {
+        let y = current_year();
+        assert!((2026..2200).contains(&y), "{y}");
+    }
+
+    #[test]
+    fn page_urls_and_alternates() {
+        let state = test_state();
+        let team = Page::new(&state, Lang::En, "team", "t", "d");
+        assert_eq!(team.url(&Lang::Fr), "/fr/team");
+        assert_eq!(team.abs(&Lang::En), "http://localhost:8080/en/team");
+        assert_eq!(
+            team.alternates(),
+            vec![
+                ("fr", "http://localhost:8080/fr/team".to_string()),
+                ("en", "http://localhost:8080/en/team".to_string()),
+            ]
+        );
+        let home = Page::new(&state, Lang::Fr, "", "t", "d");
+        assert_eq!(home.url(&Lang::En), "/en/");
+        assert_eq!(home.home_url(), "/fr/");
+        assert_eq!(home.team_url(), "/fr/team");
+        assert_eq!(home.sponsors_url(), "/fr/sponsors");
+    }
+
+    #[test]
+    fn page_trims_trailing_slash_of_base_url() {
+        let mut state = test_state();
+        let mut config = (*state.config).clone();
+        config.base_url = "https://example.ma/".into();
+        state.config = std::sync::Arc::new(config);
+        let page = Page::new(&state, Lang::Fr, "", "t", "d");
+        assert_eq!(page.abs(&Lang::Fr), "https://example.ma/fr/");
+    }
+
+    #[test]
+    fn page_section_flags() {
+        let state = test_state();
+        let flags = |suffix: &'static str| {
+            let p = Page::new(&state, Lang::En, suffix, "t", "d");
+            (p.is_home(), p.is_team(), p.is_sponsors())
+        };
+        assert_eq!(flags(""), (true, false, false));
+        assert_eq!(flags("team"), (false, true, false));
+        assert_eq!(flags("sponsors"), (false, false, true));
+        assert_eq!(flags("sponsors/thanks"), (false, false, true));
+    }
+
+    #[test]
+    fn page_language_dependent_helpers() {
+        let state = test_state();
+        let fr = Page::new(&state, Lang::Fr, "", "t", "d");
+        let en = Page::new(&state, Lang::En, "", "t", "d");
+        assert_eq!(fr.og_locale(), "fr_MA");
+        assert_eq!(en.og_locale(), "en_US");
+        assert_eq!(fr.country(), state.content.site.country_fr);
+        assert_eq!(en.country(), state.content.site.country_en);
+
+        let tier = &state.content.sponsors.tiers[2];
+        assert_eq!(fr.tier_name(tier), tier.name_fr);
+        assert_eq!(en.tier_name(tier), tier.name_en);
+        assert_eq!(fr.tier_perks(tier), tier.perks_fr.as_slice());
+        assert_eq!(en.tier_perks(tier), tier.perks_en.as_slice());
+        let person = &state.content.team.members[0];
+        assert_eq!(fr.role(person), person.role_fr);
+        assert_eq!(en.role(person), person.role_en);
+    }
+
+    #[test]
+    fn form_view_fresh_is_empty_with_a_valid_token() {
+        let state = test_state();
+        let view = FormView::fresh(&state);
+        assert!(!view.has_errors());
+        assert!(view.banner.is_none());
+        assert_eq!(view.val("name"), "");
+        let (issued, _) = view.token.split_once('.').expect("issued.sig");
+        assert!(issued.parse::<u64>().unwrap() <= now_unix());
+    }
+
+    #[test]
+    fn form_view_looks_up_values_and_errors_by_input_id() {
+        let state = test_state();
+        let mut view = FormView::fresh(&state);
+        view.values.name = "Ana".into();
+        view.values.interest = "gold".into();
+        view.errors.insert(Field::Email, "bad email");
+        view.errors.insert(Field::Name, "need name");
+        assert_eq!(view.val("name"), "Ana");
+        assert_eq!(view.val("interest"), "gold");
+        assert_eq!(view.val("nonsense"), "");
+        assert_eq!(view.err("email"), Some("bad email"));
+        assert_eq!(view.err("phone"), None);
+        assert_eq!(view.err("nonsense"), None);
+        assert!(view.has_errors());
+        // Summary follows form order (name before email), not insertion order.
+        assert_eq!(
+            view.summary(),
+            vec![("name", "need name"), ("email", "bad email")]
+        );
+    }
+
+    #[tokio::test]
+    async fn message_page_status_and_email_per_kind() {
+        let state = test_state();
+        for (kind, status, email) in [
+            (MessageKind::NotFound, 404, false),
+            (MessageKind::RateLimited, 429, true),
+            (MessageKind::SendFailed, 503, true),
+        ] {
+            for lang in Lang::ALL {
+                let (got, body) = body_of(message_page(&state, lang, kind)).await;
+                assert_eq!(got, status, "{kind:?} {lang:?}");
+                assert_eq!(
+                    body.contains("class=\"message-email\""),
+                    email,
+                    "{kind:?} {lang:?}"
+                );
+                assert!(
+                    body.contains("noindex"),
+                    "{kind:?} {lang:?} must be noindex"
+                );
+                assert!(body.contains(&format!("<html lang=\"{}\">", lang.code())));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn thanks_page_is_noindex_and_ok() {
+        let state = test_state();
+        let (status, body) = body_of(thanks_page(&state, Lang::En)).await;
+        assert_eq!(status, 200);
+        assert!(body.contains("noindex"));
+    }
 }

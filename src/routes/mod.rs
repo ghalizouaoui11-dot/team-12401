@@ -76,3 +76,60 @@ pub fn app(state: AppState) -> Router {
         .layer(CompressionLayer::new())
         .layer(TraceLayer::new_for_http())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::test_state;
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use tower::ServiceExt;
+
+    async fn get(path: &str) -> axum::response::Response {
+        app(test_state())
+            .oneshot(Request::get(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn css_and_fonts_cache_for_a_year() {
+        for path in [
+            "/static/css/site.css",
+            "/static/fonts/lexend-latin-400-normal.woff2",
+        ] {
+            let res = get(path).await;
+            assert_eq!(res.status(), StatusCode::OK, "{path}");
+            assert_eq!(
+                res.headers()[header::CACHE_CONTROL],
+                CACHE_IMMUTABLE,
+                "{path}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn images_and_pdfs_cache_for_a_day() {
+        for path in ["/static/img/og.png", "/static/docs/sponsorship-en.pdf"] {
+            let res = get(path).await;
+            assert_eq!(res.status(), StatusCode::OK, "{path}");
+            assert_eq!(res.headers()[header::CACHE_CONTROL], CACHE_DAY, "{path}");
+        }
+    }
+
+    #[tokio::test]
+    async fn missing_static_files_get_no_cache_header() {
+        let res = get("/static/css/missing.css").await;
+        assert_eq!(res.status(), StatusCode::NOT_FOUND);
+        assert!(res.headers().get(header::CACHE_CONTROL).is_none());
+    }
+
+    #[tokio::test]
+    async fn security_headers_are_on_every_kind_of_response() {
+        for path in ["/healthz", "/fr/", "/nope", "/static/css/site.css"] {
+            let res = get(path).await;
+            assert_eq!(res.headers()["content-security-policy"], CSP, "{path}");
+            assert_eq!(res.headers()["x-content-type-options"], "nosniff", "{path}");
+        }
+    }
+}

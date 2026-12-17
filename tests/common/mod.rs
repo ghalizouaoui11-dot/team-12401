@@ -4,9 +4,10 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use axum::Extension;
 use axum::Router;
 use axum::body::Body;
-use axum::extract::connect_info::MockConnectInfo;
+use axum::extract::connect_info::ConnectInfo;
 use axum::http::{HeaderMap, Request, StatusCode};
 use http_body_util::BodyExt;
 use team12401::AppState;
@@ -69,12 +70,56 @@ fn form_encode(s: &str) -> String {
     out
 }
 
-/// POST an urlencoded form as client 127.0.0.1:9999 (via MockConnectInfo).
+/// The default test client address.
+pub const CLIENT: ([u8; 4], u16) = ([127, 0, 0, 1], 9999);
+
+/// POST an urlencoded form as client 127.0.0.1:9999.
+///
+/// The peer is supplied as the `Extension<ConnectInfo<SocketAddr>>` the contact handler reads
+/// (what `into_make_service_with_connect_info` provides in production). axum's
+/// `MockConnectInfo` would NOT work here: it only feeds the `ConnectInfo` extractor, so the
+/// handler would see no peer at all.
 pub async fn post_form(
     app: Router,
     uri: &str,
     fields: &[(&str, &str)],
     forwarded_for: Option<&str>,
+) -> (StatusCode, HeaderMap, String) {
+    post_form_inner(
+        app,
+        uri,
+        fields,
+        forwarded_for,
+        Some(SocketAddr::from(CLIENT)),
+    )
+    .await
+}
+
+/// POST as an arbitrary client address.
+pub async fn post_form_from(
+    app: Router,
+    uri: &str,
+    fields: &[(&str, &str)],
+    peer: SocketAddr,
+) -> (StatusCode, HeaderMap, String) {
+    post_form_inner(app, uri, fields, None, Some(peer)).await
+}
+
+/// Like [`post_form`] but without any `ConnectInfo`, as if the peer address were unknown.
+pub async fn post_form_no_peer(
+    app: Router,
+    uri: &str,
+    fields: &[(&str, &str)],
+) -> (StatusCode, HeaderMap, String) {
+    post_form_inner(app, uri, fields, None, None).await
+}
+
+async fn post_form_inner(
+    app: Router,
+    uri: &str,
+    fields: &[(&str, &str)],
+    forwarded_for: Option<&str>,
+    peer: Option<SocketAddr>,
 ) -> (StatusCode, HeaderMap, String) {
     let body = fields
         .iter()
@@ -88,7 +133,10 @@ pub async fn post_form(
     if let Some(xff) = forwarded_for {
         req = req.header("x-forwarded-for", xff);
     }
-    let app = app.layer(MockConnectInfo(SocketAddr::from(([127, 0, 0, 1], 9999))));
+    let app = match peer {
+        Some(addr) => app.layer(Extension(ConnectInfo(addr))),
+        None => app,
+    };
     let res = app
         .oneshot(req.body(Body::from(body)).unwrap())
         .await
@@ -125,4 +173,83 @@ pub async fn get_with(
         headers,
         String::from_utf8_lossy(&bytes).into_owned(),
     )
+}
+
+// ---- Tiny HTML scanners (plain string search; the templates are simple and well-formed) ----
+
+/// Every value of the attribute `attr` (written as `attr="..."`) in `html`, in document order.
+pub fn attr_values(html: &str, attr: &str) -> Vec<String> {
+    let needle = format!(" {attr}=\"");
+    let mut out = Vec::new();
+    let mut rest = html;
+    while let Some(i) = rest.find(&needle) {
+        rest = &rest[i + needle.len()..];
+        if let Some(end) = rest.find('"') {
+            out.push(rest[..end].to_owned());
+            rest = &rest[end..];
+        }
+    }
+    out
+}
+
+/// Site-internal link targets (`href` or `src` starting with a single `/`), without the
+/// `#fragment`, de-duplicated, in document order.
+pub fn internal_links(html: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for v in attr_values(html, "href")
+        .into_iter()
+        .chain(attr_values(html, "src"))
+    {
+        if v.starts_with('/') && !v.starts_with("//") {
+            let path = v.split('#').next().unwrap().to_owned();
+            if !path.is_empty() && !out.contains(&path) {
+                out.push(path);
+            }
+        }
+    }
+    out
+}
+
+/// The signed token in the contact form's hidden input.
+pub fn token_in(html: &str) -> String {
+    let marker = "name=\"token\" value=\"";
+    let start = html.find(marker).expect("token field on page") + marker.len();
+    html[start..start + html[start..].find('"').unwrap()].to_owned()
+}
+
+/// `(value, label)` for every `<option>` of the `<select id="...">`.
+pub fn select_options(html: &str, select_id: &str) -> Vec<(String, String)> {
+    let start = html
+        .find(&format!("<select id=\"{select_id}\""))
+        .expect("select on page");
+    let block = &html[start..start + html[start..].find("</select>").unwrap()];
+    block
+        .split("<option value=\"")
+        .skip(1)
+        .map(|opt| {
+            let (value, rest) = opt.split_once('"').unwrap();
+            let label = rest
+                .split_once('>')
+                .unwrap()
+                .1
+                .split("</option>")
+                .next()
+                .unwrap();
+            (value.to_owned(), label.to_owned())
+        })
+        .collect()
+}
+
+/// `href` of the language switch link in the header.
+pub fn lang_switch_href(html: &str) -> String {
+    let marker = "class=\"lang-switch\" href=\"";
+    let start = html.find(marker).expect("language switch") + marker.len();
+    html[start..start + html[start..].find('"').unwrap()].to_owned()
+}
+
+/// The page's canonical URL.
+pub fn canonical(html: &str) -> String {
+    let marker = "<link rel=\"canonical\" href=\"";
+    let start = html.find(marker).expect("canonical link") + marker.len();
+    html[start..start + html[start..].find('"').unwrap()].to_owned()
 }

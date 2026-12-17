@@ -150,3 +150,108 @@ fn interest_label(state: &AppState, valid: &ValidContact, lang: Lang) -> String 
         .map(|t| t.name(lang).to_owned())
         .unwrap_or_else(|| state.content.strings(lang).form.interest_other.clone())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::form::validate;
+    use crate::state::test_state;
+    use axum::body::to_bytes;
+
+    fn valid(interest: &str) -> ValidContact {
+        let form = ContactForm {
+            name: "Ana".into(),
+            organisation: "Atlas".into(),
+            email: "ana@example.ma".into(),
+            interest: interest.into(),
+            message: "We would love to support the team this season.".into(),
+            ..ContactForm::default()
+        };
+        validate(&form, &["bronze", "silver", "gold", "title"]).expect("valid")
+    }
+
+    #[test]
+    fn interest_label_uses_the_tier_name_in_the_requested_language() {
+        let state = test_state();
+        let gold = state
+            .content
+            .sponsors
+            .tiers
+            .iter()
+            .find(|t| t.id == "gold")
+            .unwrap();
+        assert_eq!(
+            interest_label(&state, &valid("gold"), Lang::En),
+            gold.name_en
+        );
+        assert_eq!(
+            interest_label(&state, &valid("gold"), Lang::Fr),
+            gold.name_fr
+        );
+    }
+
+    #[test]
+    fn interest_label_for_other_is_the_localised_other_string() {
+        let state = test_state();
+        assert_eq!(
+            interest_label(&state, &valid("other"), Lang::Fr),
+            state.content.fr.form.interest_other
+        );
+        assert_eq!(
+            interest_label(&state, &valid("other"), Lang::En),
+            state.content.en.form.interest_other
+        );
+    }
+
+    #[test]
+    fn no_store_sets_cache_control() {
+        let res = no_store(StatusCode::OK.into_response());
+        assert_eq!(res.headers()[header::CACHE_CONTROL], "no-store");
+    }
+
+    #[tokio::test]
+    async fn rerender_is_422_no_store_and_keeps_input() {
+        let state = test_state();
+        let form = ContactForm {
+            name: "Distinct Name".into(),
+            ..ContactForm::default()
+        };
+        let errors = BTreeMap::from([(Field::Email, FormError::Required)]);
+        let res = rerender(&state, Lang::En, form, errors, None);
+        assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(res.headers()[header::CACHE_CONTROL], "no-store");
+        let body =
+            String::from_utf8(to_bytes(res.into_body(), 1 << 20).await.unwrap().to_vec()).unwrap();
+        assert!(body.contains("Distinct Name"));
+        assert!(body.contains(&state.content.en.errors.required));
+    }
+
+    #[tokio::test]
+    async fn rerender_backdates_the_token_by_min_fill_secs() {
+        let mut state = test_state();
+        let mut config = (*state.config).clone();
+        config.min_fill_secs = 30;
+        state.config = std::sync::Arc::new(config);
+        let before = now_unix();
+        let res = rerender(
+            &state,
+            Lang::En,
+            ContactForm::default(),
+            BTreeMap::new(),
+            None,
+        );
+        let after = now_unix();
+        let body =
+            String::from_utf8(to_bytes(res.into_body(), 1 << 20).await.unwrap().to_vec()).unwrap();
+        let marker = "name=\"token\" value=\"";
+        let start = body.find(marker).unwrap() + marker.len();
+        let token = &body[start..start + body[start..].find('"').unwrap()];
+        let issued: u64 = token.split_once('.').unwrap().0.parse().unwrap();
+        assert!((before - 30..=after - 30).contains(&issued), "{issued}");
+        // ...so the corrected resubmission passes the minimum-fill check right away.
+        assert_eq!(
+            check_token(&state.config.form_secret, token, after, 30),
+            TokenCheck::Ok
+        );
+    }
+}

@@ -91,3 +91,78 @@ pub async fn contact_get(Path(lang): Path<String>, State(state): State<AppState>
         None => not_found_default(&state),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::test_state;
+    use axum::body::to_bytes;
+    use axum::http::StatusCode;
+
+    async fn body_of(res: Response) -> String {
+        let bytes = to_bytes(res.into_body(), 1 << 20).await.unwrap();
+        String::from_utf8(bytes.to_vec()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn not_found_default_uses_the_site_default_language() {
+        let mut state = test_state();
+        let res = not_found_default(&state);
+        assert_eq!(res.status(), StatusCode::NOT_FOUND);
+        assert!(body_of(res).await.contains("<html lang=\"fr\">"));
+
+        let mut content = (*state.content).clone();
+        content.site.default_lang = "en".into();
+        state.content = std::sync::Arc::new(content);
+        assert!(
+            body_of(not_found_default(&state))
+                .await
+                .contains("<html lang=\"en\">")
+        );
+    }
+
+    #[tokio::test]
+    async fn fallback_picks_the_language_of_the_first_path_segment() {
+        for (path, lang) in [
+            ("/en/nope", "en"),
+            ("/fr/a/b/c", "fr"),
+            ("/en", "en"),
+            ("/xx/team", "fr"),
+            ("/nope", "fr"),
+            ("/", "fr"),
+        ] {
+            let res = fallback(State(test_state()), path.parse().unwrap()).await;
+            assert_eq!(res.status(), StatusCode::NOT_FOUND, "{path}");
+            assert!(
+                body_of(res)
+                    .await
+                    .contains(&format!("<html lang=\"{lang}\">")),
+                "{path}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn root_negotiates_language_and_sets_vary() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::ACCEPT_LANGUAGE,
+            "en-GB,en;q=0.8,fr;q=0.5".parse().unwrap(),
+        );
+        let res = root(State(test_state()), headers).await;
+        assert_eq!(res.headers()[header::LOCATION], "/en/");
+        assert_eq!(res.headers()[header::VARY], "Accept-Language");
+
+        let res = root(State(test_state()), HeaderMap::new()).await;
+        assert_eq!(res.headers()[header::LOCATION], "/fr/");
+
+        let mut headers = HeaderMap::new();
+        headers.insert(header::ACCEPT_LANGUAGE, "de,es;q=0.5".parse().unwrap());
+        let res = root(State(test_state()), headers).await;
+        assert_eq!(
+            res.headers()[header::LOCATION],
+            "/fr/",
+            "unsupported falls back to default"
+        );
+    }
+}
