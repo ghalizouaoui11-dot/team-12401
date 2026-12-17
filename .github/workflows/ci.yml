@@ -25,6 +25,7 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Build image
@@ -88,9 +89,9 @@ jobs:
           echo "Submit the contact form"
           page=$(curl -fsS "$base/en/sponsors")
           # sed (not head) reads the whole input, so pipefail never sees a SIGPIPE.
-          token=$(printf '%s' "$page" | grep -o 'name="token" value="[^"]*"' | sed -n '1s/.*value="\([^"]*\)"/\1/p')
+          token=$(printf '%s' "$page" | { grep -o 'name="token" value="[^"]*"' || true; } | sed -n '1s/.*value="\([^"]*\)"/\1/p')
           [ -n "$token" ] || { echo "no form token found on /en/sponsors"; exit 1; }
-          interest=$(printf '%s' "$page" | grep -o '<option value="[^"]*"' | sed -n '1s/.*value="\([^"]*\)"/\1/p')
+          interest=$(printf '%s' "$page" | { grep -o '<option value="[^"]*"' || true; } | sed -n '1s/.*value="\([^"]*\)"/\1/p')
           [ -n "$interest" ] || { echo "no tier option found"; exit 1; }
           sleep 4
           result=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -X POST "$base/en/sponsors/contact" \
