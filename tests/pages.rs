@@ -170,7 +170,7 @@ async fn sponsors_page_lists_tiers_and_brochure() {
 #[tokio::test]
 async fn sponsors_form_is_labelled_and_has_token_and_honeypot() {
     let (_, _, body) = get(app(test_state()), "/en/sponsors").await;
-    assert!(body.contains("action=\"/en/sponsors/contact\""));
+    assert!(body.contains("action=\"/en/sponsors/contact#contact\""));
     assert!(body.contains("method=\"post\""));
     for id in [
         "name",
