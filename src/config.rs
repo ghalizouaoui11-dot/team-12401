@@ -64,7 +64,17 @@ impl Config {
                 .map_err(|e| ConfigError::Invalid("PORT", e.to_string()))?,
             None => 8080,
         };
-        let base_url = get("BASE_URL").unwrap_or_else(|| format!("http://localhost:{port}"));
+        let base_url = match get("BASE_URL") {
+            Some(u) if release && !(u.starts_with("http://") || u.starts_with("https://")) => {
+                return Err(ConfigError::Invalid(
+                    "BASE_URL",
+                    "must start with http:// or https://".into(),
+                ));
+            }
+            Some(u) => u,
+            None if release => return Err(ConfigError::Missing("BASE_URL")),
+            None => format!("http://localhost:{port}"),
+        };
 
         let mail_mode = match get("MAIL_MODE").as_deref().map(str::trim) {
             Some("smtp") => MailMode::Smtp,
@@ -78,6 +88,12 @@ impl Config {
             None if release => MailMode::Smtp,
             None => MailMode::Log,
         };
+        if release && mail_mode == MailMode::Log && get("SMTP_HOST").is_some() {
+            return Err(ConfigError::Invalid(
+                "MAIL_MODE",
+                "`log` contradicts SMTP_HOST; sponsor messages would not be emailed. Use `smtp` or unset SMTP_HOST".into(),
+            ));
+        }
 
         let (smtp, contact_from, contact_to) = match mail_mode {
             MailMode::Smtp => {
@@ -93,6 +109,12 @@ impl Config {
                 let pass = get("SMTP_PASS").ok_or(ConfigError::Missing("SMTP_PASS"))?;
                 let from = get("CONTACT_FROM").ok_or(ConfigError::Missing("CONTACT_FROM"))?;
                 let to = get("CONTACT_TO").ok_or(ConfigError::Missing("CONTACT_TO"))?;
+                for (name, value) in [("CONTACT_FROM", &from), ("CONTACT_TO", &to)] {
+                    value
+                        .trim()
+                        .parse::<lettre::message::Mailbox>()
+                        .map_err(|e| ConfigError::Invalid(name, e.to_string()))?;
+                }
                 (
                     Some(SmtpSettings {
                         host,
@@ -210,29 +232,119 @@ mod tests {
         assert!(!c.trust_proxy_headers);
     }
 
+    const SECRET: &str = "0123456789abcdef0123456789abcdef";
+
+    fn smtp_env<'a>() -> Vec<(&'a str, &'a str)> {
+        vec![
+            ("BASE_URL", "https://team12401.example.ma"),
+            ("FORM_SECRET", SECRET),
+            ("SMTP_HOST", "smtp.example.ma"),
+            ("SMTP_USER", "user"),
+            ("SMTP_PASS", "pass"),
+            ("CONTACT_FROM", "site@example.ma"),
+            ("CONTACT_TO", "team@example.ma"),
+        ]
+    }
+
+    fn with<'a>(
+        mut env: Vec<(&'a str, &'a str)>,
+        key: &'a str,
+        value: &'a str,
+    ) -> Vec<(&'a str, &'a str)> {
+        env.retain(|(k, _)| *k != key);
+        env.push((key, value));
+        env
+    }
+
     #[test]
     fn release_defaults_to_smtp_and_requires_settings() {
-        let err = Config::from_lookup(|_| None, true).unwrap_err().to_string();
+        let env = [("BASE_URL", "https://team12401.example.ma")];
+        let err = Config::from_lookup(lookup(&env), true)
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("SMTP_HOST"));
     }
 
     #[test]
+    fn release_smtp_success_path() {
+        let env = smtp_env();
+        let c = Config::from_lookup(lookup(&env), true).unwrap();
+        assert!(matches!(c.mail_mode, MailMode::Smtp));
+        let smtp = c.smtp.unwrap();
+        assert_eq!(smtp.host, "smtp.example.ma");
+        assert_eq!(smtp.port, 587);
+        assert_eq!(c.base_url, "https://team12401.example.ma");
+        assert_eq!(c.contact_to, "team@example.ma");
+    }
+
+    #[test]
     fn release_with_log_mode_override_starts() {
-        let secret = "x".repeat(32);
-        let env = [("MAIL_MODE", "log"), ("FORM_SECRET", secret.as_str())];
+        let env = [
+            ("MAIL_MODE", "log"),
+            ("FORM_SECRET", SECRET),
+            ("BASE_URL", "https://team12401.example.ma"),
+        ];
         let c = Config::from_lookup(lookup(&env), true).unwrap();
         assert!(matches!(c.mail_mode, MailMode::Log));
     }
 
     #[test]
+    fn release_log_mode_with_smtp_host_is_contradictory() {
+        let env = with(smtp_env(), "MAIL_MODE", "log");
+        let err = Config::from_lookup(lookup(&env), true)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("MAIL_MODE"), "{err}");
+        // Debug builds stay permissive.
+        assert!(Config::from_lookup(lookup(&env), false).is_ok());
+    }
+
+    #[test]
     fn release_rejects_short_secret() {
-        let env = [("MAIL_MODE", "log"), ("FORM_SECRET", "short")];
+        let env = [
+            ("MAIL_MODE", "log"),
+            ("FORM_SECRET", "short"),
+            ("BASE_URL", "https://team12401.example.ma"),
+        ];
         let err = Config::from_lookup(lookup(&env), true)
             .unwrap_err()
             .to_string();
         assert!(err.contains("FORM_SECRET"));
     }
 
+    #[test]
+    fn release_requires_valid_base_url() {
+        let env = [("MAIL_MODE", "log"), ("FORM_SECRET", SECRET)];
+        let err = Config::from_lookup(lookup(&env), true)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("BASE_URL"), "{err}");
+        let env = with(smtp_env(), "BASE_URL", "team12401.example.ma");
+        let err = Config::from_lookup(lookup(&env), true)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("BASE_URL"), "{err}");
+        // Debug builds keep the localhost default.
+        let c = Config::from_lookup(|_| None, false).unwrap();
+        assert_eq!(c.base_url, "http://localhost:8080");
+    }
+
+    #[test]
+    fn smtp_mode_validates_mailboxes() {
+        let env = with(smtp_env(), "CONTACT_TO", "team@example.ma,");
+        let err = Config::from_lookup(lookup(&env), true)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("CONTACT_TO"), "{err}");
+        let env = with(smtp_env(), "CONTACT_FROM", "not an address");
+        let env = with(env, "MAIL_MODE", "smtp");
+        let err = Config::from_lookup(lookup(&env), false)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("CONTACT_FROM"), "{err}");
+        let env = with(smtp_env(), "CONTACT_FROM", "Team 12401 <site@example.ma>");
+        assert!(Config::from_lookup(lookup(&env), true).is_ok());
+    }
     #[test]
     fn trust_proxy_parses_true_1_yes() {
         for v in ["true", "1", "yes"] {

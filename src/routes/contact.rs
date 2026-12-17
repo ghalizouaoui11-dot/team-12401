@@ -36,7 +36,12 @@ fn rerender(
         values: form,
         errors: errors.into_iter().map(|(f, e)| (f, e.message(t))).collect(),
         banner,
-        token: sign_token(&state.config.form_secret, now_unix()),
+        // Back-dated by the minimum fill time: the sender already filled the form once,
+        // so a prompt corrected resubmission must not be dropped as "too fast".
+        token: sign_token(
+            &state.config.form_secret,
+            now_unix().saturating_sub(state.config.min_fill_secs),
+        ),
     };
     no_store(sponsors_page(
         state,
@@ -58,28 +63,25 @@ pub async fn submit(
     Form(form): Form<ContactForm>,
 ) -> Response {
     let Some(lang) = Lang::from_code(&lang) else {
-        return message_page(&state, Lang::Fr, MessageKind::NotFound);
+        return super::pages::not_found_default(&state);
     };
     let config = &state.config;
 
-    // 1. Rate limit. An unknown client address shares one bucket (fail closed).
+    // The client address is only needed for the rate limit (checked just before delivery)
+    // and for logging. An unknown address shares one bucket (fail closed).
     let peer_ip = peer.map(|axum::Extension(ConnectInfo(addr))| addr.ip());
     let ip = client_ip(&headers, peer_ip, config.trust_proxy_headers).unwrap_or_else(|| {
         tracing::warn!("cannot determine client address; using the shared rate-limit bucket");
         IpAddr::V4(Ipv4Addr::UNSPECIFIED)
     });
-    if !state.limiter.check(ip, Instant::now()) {
-        tracing::info!(%ip, reason = "rate_limited", "contact form rejected");
-        return message_page(&state, lang, MessageKind::RateLimited);
-    }
 
-    // 2. Honeypot: bots fill it, people never see it.
+    // 1. Honeypot: bots fill it, people never see it.
     if !form.website.trim().is_empty() {
         tracing::info!(%ip, reason = "honeypot", "contact form dropped");
         return thanks_redirect(lang);
     }
 
-    // 3. Signed time token.
+    // 2. Signed time token.
     match check_token(
         &config.form_secret,
         &form.token,
@@ -102,7 +104,7 @@ pub async fn submit(
         }
     }
 
-    // 4. Validation, plus a check that lettre can use the address as Reply-To.
+    // 3. Validation, plus a check that lettre can use the address as Reply-To.
     let tier_ids: Vec<&str> = state
         .content
         .sponsors
@@ -117,6 +119,13 @@ pub async fn submit(
     if valid.email.parse::<lettre::Address>().is_err() {
         let errors = BTreeMap::from([(Field::Email, FormError::InvalidEmail)]);
         return rerender(&state, lang, form, errors, None);
+    }
+
+    // 4. Rate limit. Only submissions that would be delivered use up allowance, so spam
+    //    drops and validation errors never lock a real sender out.
+    if !state.limiter.check(ip, Instant::now()) {
+        tracing::info!(%ip, reason = "rate_limited", "contact form rejected");
+        return message_page(&state, lang, MessageKind::RateLimited);
     }
 
     // 5. Deliver.

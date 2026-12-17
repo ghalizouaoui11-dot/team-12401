@@ -334,3 +334,32 @@ async fn post_to_pages_is_rejected_not_500() {
         .unwrap();
     assert_eq!(res.status(), 405);
 }
+
+#[tokio::test]
+async fn site_default_lang_drives_root_404_and_x_default() {
+    let mut state = test_state();
+    std::sync::Arc::get_mut(&mut state.content)
+        .expect("fresh state owns its content")
+        .site
+        .default_lang = "en".into();
+
+    let (status, headers, _) = get(app(state.clone()), "/").await;
+    assert_eq!(status, 303);
+    assert_eq!(headers["location"], "/en/");
+    let (_, headers, _) = get_with(app(state.clone()), "/", &[("accept-language", "de-DE")]).await;
+    assert_eq!(headers["location"], "/en/");
+    let (_, headers, _) = get_with(app(state.clone()), "/", &[("accept-language", "fr")]).await;
+    assert_eq!(headers["location"], "/fr/");
+
+    let (status, _, body) = get(app(state.clone()), "/xx/team").await;
+    assert_eq!(status, 404);
+    assert!(body.contains("<html lang=\"en\">"));
+
+    let base = state.config.base_url.clone();
+    let (_, _, body) = get(app(state.clone()), "/fr/sponsors").await;
+    assert!(body.contains(&format!(
+        "rel=\"alternate\" hreflang=\"x-default\" href=\"{base}/en/sponsors\""
+    )));
+    let (_, _, sitemap) = get(app(state), "/sitemap.xml").await;
+    assert!(sitemap.contains(&format!("hreflang=\"x-default\" href=\"{base}/en/team\"")));
+}

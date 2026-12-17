@@ -63,6 +63,8 @@ pub struct Page<'a> {
     pub asset_version: &'a str,
     pub year: u64,
     pub noindex: bool,
+    /// Language used for the `x-default` alternate.
+    pub default_lang: Lang,
 }
 
 impl<'a> Page<'a> {
@@ -84,6 +86,7 @@ impl<'a> Page<'a> {
             asset_version: &state.asset_version,
             year: current_year(),
             noindex: false,
+            default_lang: state.default_lang(),
         }
     }
 

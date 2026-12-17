@@ -164,8 +164,85 @@ async fn expired_token_shows_banner_keeps_input() {
     assert_eq!(status, 422);
     assert_eq!(headers["cache-control"], "no-store");
     assert!(body.contains(&state.content.en.errors.expired));
+    assert!(
+        !state
+            .content
+            .en
+            .errors
+            .expired
+            .to_lowercase()
+            .contains("reload")
+    );
+    assert!(
+        !state
+            .content
+            .fr
+            .errors
+            .expired
+            .to_lowercase()
+            .contains("recharg")
+    );
     assert!(body.contains("A distinctive typed message for the team."));
     assert_eq!(sent_count(&mailer), 0);
+}
+
+fn token_in(body: &str) -> String {
+    let marker = "name=\"token\" value=\"";
+    let start = body.find(marker).expect("token field") + marker.len();
+    body[start..body[start..].find('"').unwrap() + start].to_owned()
+}
+
+#[tokio::test]
+async fn corrected_resubmission_right_after_422_is_delivered() {
+    let (mut state, mailer) = setup();
+    let mut config = (*state.config).clone();
+    config.min_fill_secs = 3;
+    state.config = Arc::new(config);
+    let mut fields = valid_fields(&token(&state));
+    set(&mut fields, "email", "");
+    let (status, _, body) = post(&state, &fields, None).await;
+    assert_eq!(status, 422);
+    assert_eq!(sent_count(&mailer), 0);
+
+    // The sender fixes the email and presses Send again immediately.
+    let mut fixed = valid_fields(&token_in(&body));
+    set(&mut fixed, "email", "helene@example.ma");
+    let (status, headers, _) = post(&state, &fixed, None).await;
+    assert_eq!(status, 303);
+    assert_eq!(headers["location"], "/en/sponsors/thanks");
+    assert_eq!(sent_count(&mailer), 1);
+}
+
+#[tokio::test]
+async fn get_on_contact_url_redirects_to_the_form() {
+    let (state, _) = setup();
+    let (status, headers, _) = get(app(state.clone()), "/en/sponsors/contact").await;
+    assert_eq!(status, 303);
+    assert_eq!(headers["location"], "/en/sponsors#contact");
+    let (status, headers, _) = get(app(state.clone()), "/fr/sponsors/contact").await;
+    assert_eq!(status, 303);
+    assert_eq!(headers["location"], "/fr/sponsors#contact");
+    let (status, _, body) = get(app(state), "/xx/sponsors/contact").await;
+    assert_eq!(status, 404);
+    assert!(body.contains("<html lang=\"fr\">"));
+}
+
+#[tokio::test]
+async fn invalid_and_spam_posts_do_not_consume_rate_limit() {
+    let (state, mailer) = setup();
+    let good = valid_fields(&token(&state));
+    let mut spam = good.clone();
+    set(&mut spam, "website", "http://spam");
+    let mut invalid = good.clone();
+    set(&mut invalid, "email", "");
+    for _ in 0..3 {
+        assert_eq!(post(&state, &spam, None).await.0, 303);
+        assert_eq!(post(&state, &invalid, None).await.0, 422);
+    }
+    assert_eq!(sent_count(&mailer), 0);
+    let (status, _, _) = post(&state, &good, None).await;
+    assert_eq!(status, 303);
+    assert_eq!(sent_count(&mailer), 1);
 }
 
 #[tokio::test]

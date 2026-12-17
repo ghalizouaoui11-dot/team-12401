@@ -23,6 +23,12 @@ async fn main() {
         }
     };
 
+    if !cfg!(debug_assertions) && config.mail_mode == MailMode::Log {
+        tracing::warn!(
+            "MAIL_MODE=log in a release build: sponsor messages will NOT be emailed, only written to the log"
+        );
+    }
+
     let content = match Content::load(&config.content_dir, &config.static_dir) {
         Ok(c) => c,
         Err(e) => {
@@ -37,6 +43,7 @@ async fn main() {
     let port = config.port;
     let asset_version = team12401::views::asset_version(&config.static_dir);
     let mailer: Arc<dyn Mailer> = match (config.mail_mode, config.smtp.as_ref()) {
+        (MailMode::Log, _) => Arc::new(LogMailer),
         (MailMode::Smtp, Some(smtp)) => match SmtpMailer::new(smtp) {
             Ok(m) => Arc::new(m),
             Err(e) => {
@@ -44,7 +51,10 @@ async fn main() {
                 std::process::exit(1);
             }
         },
-        _ => Arc::new(LogMailer),
+        (MailMode::Smtp, None) => {
+            eprintln!("configuration error: MAIL_MODE=smtp but no SMTP settings were loaded");
+            std::process::exit(1);
+        }
     };
     let limiter = RateLimiter::new(config.rate_limit_per_hour, Duration::from_secs(3600));
     let state = AppState {

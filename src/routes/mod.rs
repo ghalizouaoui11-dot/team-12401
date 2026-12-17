@@ -54,7 +54,10 @@ pub fn app(state: AppState) -> Router {
         .route("/{lang}/team", get(pages::team))
         .route("/{lang}/sponsors", get(pages::sponsors))
         .route("/{lang}/sponsors/thanks", get(pages::thanks))
-        .route("/{lang}/sponsors/contact", post(contact::submit))
+        .route(
+            "/{lang}/sponsors/contact",
+            post(contact::submit).get(pages::contact_get),
+        )
         .fallback(pages::fallback)
         .with_state(state)
         .merge(static_files)

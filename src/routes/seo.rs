@@ -41,6 +41,7 @@ fn loc(base: &str, lang: Lang, suffix: &str) -> String {
 
 pub async fn sitemap(State(state): State<AppState>) -> Response {
     let base = trim_base(&state.config.base_url);
+    let default_lang = state.default_lang();
     let mut xml = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">\n",
     );
@@ -57,7 +58,7 @@ pub async fn sitemap(State(state): State<AppState>) -> Response {
             }
             xml.push_str(&format!(
                 "<xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"{}\"/>\n",
-                loc(base, Lang::Fr, suffix)
+                loc(base, default_lang, suffix)
             ));
             xml.push_str("</url>\n");
         }

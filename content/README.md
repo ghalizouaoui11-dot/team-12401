@@ -6,7 +6,7 @@ Anything written as `[TODO: ...]` (or `[TODO : ...]` in French) is a placeholder
 
 ## site.toml: team-wide facts
 
-Team number, team name, country names, the Instagram link and handle, the contact email shown on the site, and the default language (`fr` or `en`). The Instagram link must start with `https://`.
+Team number, team name, country names, the Instagram link and handle, the contact email shown on the site, and the default language (`fr` or `en`). The default language is used when a visitor's browser language is neither French nor English, for the 404 page of an unknown address, and as the `x-default` language for search engines. The Instagram link must start with `https://`.
 
 ## en.toml and fr.toml: all the text
 

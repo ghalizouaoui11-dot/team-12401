@@ -124,7 +124,13 @@ pub fn validate(
     let email = single_line(&form.email);
     let phone = single_line(&form.phone);
     let interest = form.interest.trim().to_owned();
-    let message = form.message.trim().to_owned();
+    // Browsers count a newline as one character in `maxlength`, but submit it as CRLF.
+    let message = form
+        .message
+        .replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .trim()
+        .to_owned();
 
     let mut require_max = |field: Field, value: &str, max: usize| {
         if value.is_empty() {
@@ -266,6 +272,27 @@ mod tests {
         assert_eq!(err_of(&f, Field::Message), Some(FormError::TooShort));
         f.message = "é".repeat(20);
         assert!(validate(&f, &TIERS).is_ok());
+    }
+
+    #[test]
+    fn message_crlf_counts_as_one_char_like_the_browser() {
+        let mut f = good();
+        // 1000 x ("a" + CRLF) is 3000 raw chars but 2000 once newlines are normalised.
+        f.message = "a\r\n".repeat(1000);
+        let v = validate(&f, &TIERS).expect("2000 chars after normalising");
+        assert!(!v.message.contains('\r'));
+        f.message = "a\r\n".repeat(1001);
+        assert_eq!(err_of(&f, Field::Message), Some(FormError::TooLong));
+        f.message = "first line of text\rsecond line of text".into();
+        assert_eq!(
+            validate(&f, &TIERS)
+                .ok()
+                .unwrap()
+                .message
+                .matches('\n')
+                .count(),
+            1
+        );
     }
 
     #[test]
