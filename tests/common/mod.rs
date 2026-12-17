@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
@@ -22,7 +23,10 @@ pub fn test_state() -> AppState {
                 .expect("shipped content must load"),
         ),
         mailer: Arc::new(LogMailer),
-        limiter: Arc::new(RateLimiter),
+        limiter: Arc::new(RateLimiter::new(
+            config.rate_limit_per_hour,
+            Duration::from_secs(3600),
+        )),
         asset_version: String::new(),
     }
 }

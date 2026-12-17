@@ -1,5 +1,6 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use team12401::config::Config;
 use team12401::content::Content;
@@ -34,11 +35,12 @@ async fn main() {
     }
 
     let port = config.port;
+    let limiter = RateLimiter::new(config.rate_limit_per_hour, Duration::from_secs(3600));
     let state = AppState {
         config: Arc::new(config),
         content: Arc::new(content),
         mailer: Arc::new(LogMailer),
-        limiter: Arc::new(RateLimiter),
+        limiter: Arc::new(limiter),
         asset_version: String::new(),
     };
 

@@ -1,5 +1,6 @@
-﻿pub mod config;
+pub mod config;
 pub mod content;
+pub mod form;
 pub mod lang;
 pub mod mailer;
 pub mod routes;
