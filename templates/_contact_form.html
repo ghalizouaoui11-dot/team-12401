@@ -1,4 +1,4 @@
-<form method="post" action="/{{ page.lang.code() }}/sponsors/contact" id="contact" novalidate>
+<form method="post" action="/{{ page.lang.code() }}/sponsors/contact" id="contact" class="contact-form" novalidate>
 {% if let Some(banner) = form.banner %}
 <p class="form-banner" role="alert">{{ banner }}</p>
 {% endif %}
@@ -14,25 +14,25 @@
 {% endif %}
 <p class="required-hint">{{ page.t.form.required_hint }}</p>
 
-<div class="field">
+<div class="field field-half">
 <label for="name">{{ page.t.form.name }} *</label>
 <input type="text" id="name" name="name" value="{{ form.val("name") }}" maxlength="100" autocomplete="name" required aria-required="true"{% if form.err("name").is_some() %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
 {% if let Some(msg) = form.err("name") %}<p class="field-error" id="name-error">{{ msg }}</p>{% endif %}
 </div>
 
-<div class="field">
+<div class="field field-half">
 <label for="organisation">{{ page.t.form.organisation }} *</label>
 <input type="text" id="organisation" name="organisation" value="{{ form.val("organisation") }}" maxlength="150" autocomplete="organization" required aria-required="true"{% if form.err("organisation").is_some() %} aria-invalid="true" aria-describedby="organisation-error"{% endif %}>
 {% if let Some(msg) = form.err("organisation") %}<p class="field-error" id="organisation-error">{{ msg }}</p>{% endif %}
 </div>
 
-<div class="field">
+<div class="field field-half">
 <label for="email">{{ page.t.form.email }} *</label>
 <input type="email" id="email" name="email" value="{{ form.val("email") }}" maxlength="254" autocomplete="email" required aria-required="true"{% if form.err("email").is_some() %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
 {% if let Some(msg) = form.err("email") %}<p class="field-error" id="email-error">{{ msg }}</p>{% endif %}
 </div>
 
-<div class="field">
+<div class="field field-half">
 <label for="phone">{{ page.t.form.phone }} ({{ page.t.form.optional }})</label>
 <input type="tel" id="phone" name="phone" value="{{ form.val("phone") }}" maxlength="30" autocomplete="tel"{% if form.err("phone").is_some() %} aria-invalid="true" aria-describedby="phone-error"{% endif %}>
 {% if let Some(msg) = form.err("phone") %}<p class="field-error" id="phone-error">{{ msg }}</p>{% endif %}

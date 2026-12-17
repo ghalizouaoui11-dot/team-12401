@@ -1,33 +1,41 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hero">
+<div class="wrap hero-inner">
 <p class="kicker">{{ page.t.home.hero_kicker }}</p>
 <h1>{{ page.t.home.hero_title }}</h1>
 <p class="lead">{{ page.t.home.hero_subtitle }}</p>
-<p><a class="button" href="{{ page.sponsors_url() }}">{{ page.t.home.sponsor_cta_button }}</a></p>
+<p class="actions"><a class="button button-accent" href="{{ page.sponsors_url() }}">{{ page.t.home.sponsor_cta_button }}</a></p>
+</div>
 </section>
-<section class="highlights">
-<ul class="cards">
+<section class="highlights wrap">
+<ul class="highlight-list">
 {% for h in page.t.home.highlights %}
-<li class="card">
+<li class="highlight">
 <h2>{{ h.title }}</h2>
 <p>{{ h.body }}</p>
 </li>
 {% endfor %}
 </ul>
 </section>
-<section class="about-frc">
+<section class="about-frc wrap split">
 <h2>{{ page.t.home.what_is_frc_title }}</h2>
 <p>{{ page.t.home.what_is_frc_body }}</p>
 </section>
-<section class="cta">
+<section class="cta cta-sponsor">
+<div class="wrap split">
 <h2>{{ page.t.home.sponsor_cta_title }}</h2>
+<div>
 <p>{{ page.t.home.sponsor_cta_body }}</p>
-<p><a class="button" href="{{ page.sponsors_url() }}">{{ page.t.home.sponsor_cta_button }}</a></p>
+<p class="actions"><a class="button button-accent" href="{{ page.sponsors_url() }}">{{ page.t.home.sponsor_cta_button }}</a></p>
+</div>
+</div>
 </section>
-<section class="cta">
+<section class="cta cta-instagram wrap split">
 <h2>{{ page.t.home.instagram_cta_title }}</h2>
+<div>
 <p>{{ page.t.home.instagram_cta_body }}</p>
-<p><a class="button" href="{{ page.site.instagram_url }}" rel="noopener" target="_blank">{{ page.t.home.instagram_cta_button }}</a></p>
+<p class="actions"><a class="button button-ghost" href="{{ page.site.instagram_url }}" rel="noopener" target="_blank">{{ page.t.home.instagram_cta_button }}</a></p>
+</div>
 </section>
 {% endblock %}

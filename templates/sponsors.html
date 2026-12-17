@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
+<section class="page-intro">
+<div class="wrap">
 <h1>{{ page.t.sponsors.why_title }}</h1>
-<p>{{ page.t.sponsors.why_body }}</p>
-<section>
+<p class="lead">{{ page.t.sponsors.why_body }}</p>
+</div>
+</section>
+<section class="section wrap">
 <h2>{{ page.t.sponsors.tiers_title }}</h2>
 <ul class="tiers">
 {% for tier in tiers %}
 <li class="tier" id="tier-{{ tier.id }}">
 <h3>{{ page.tier_name(tier) }}</h3>
 <p class="price">{{ tier.price }}</p>
-<ul>
+<ul class="marked-list">
 {% for perk in page.tier_perks(tier) %}
 <li>{{ perk }}</li>
 {% endfor %}
@@ -18,10 +22,10 @@
 {% endfor %}
 </ul>
 </section>
-<section>
+<section class="section wrap">
 <h2>{{ page.t.sponsors.current_title }}</h2>
 {% if current.is_empty() %}
-<p>{{ page.t.sponsors.no_sponsors_yet }}</p>
+<p class="empty-slot">{{ page.t.sponsors.no_sponsors_yet }}</p>
 {% else %}
 <ul class="sponsor-logos">
 {% for s in current %}
@@ -32,14 +36,18 @@
 </ul>
 {% endif %}
 </section>
-<section>
+<section class="section wrap brochure">
+<div>
 <h2>{{ page.t.sponsors.brochure_title }}</h2>
 <p>{{ page.t.sponsors.brochure_body }}</p>
-<p><a class="button" href="/static/{{ brochure }}">{{ page.t.sponsors.brochure_button }}</a></p>
+</div>
+<p class="actions"><a class="button" href="/static/{{ brochure }}">{{ page.t.sponsors.brochure_button }}</a></p>
 </section>
-<section>
+<section class="section wrap contact">
+<div class="contact-intro">
 <h2>{{ page.t.sponsors.form_title }}</h2>
 <p>{{ page.t.sponsors.form_intro }}</p>
+</div>
 {% include "_contact_form.html" %}
 </section>
 {% endblock %}

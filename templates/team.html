@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
+<section class="page-intro">
+<div class="wrap">
 <h1>{{ page.t.team.story_title }}</h1>
-<p>{{ page.t.team.story_body }}</p>
-<section>
+<p class="lead">{{ page.t.team.story_body }}</p>
+</div>
+</section>
+<section class="section wrap">
 <h2>{{ page.t.team.members_title }}</h2>
 <ul class="people">
 {% for p in team.members %}
@@ -14,7 +18,7 @@
 {% endfor %}
 </ul>
 </section>
-<section>
+<section class="section wrap">
 <h2>{{ page.t.team.mentors_title }}</h2>
 <ul class="people">
 {% for p in team.mentors %}
@@ -26,16 +30,18 @@
 {% endfor %}
 </ul>
 </section>
-<section>
+<div class="section wrap pair">
+<section class="robot">
 <h2>{{ page.t.team.robot_title }}</h2>
 <p>{{ page.t.team.robot_body }}</p>
 </section>
-<section>
+<section class="achievements">
 <h2>{{ page.t.team.achievements_title }}</h2>
-<ul>
+<ul class="marked-list">
 {% for a in page.t.team.achievements %}
 <li>{{ a }}</li>
 {% endfor %}
 </ul>
 </section>
+</div>
 {% endblock %}
