@@ -9,11 +9,16 @@ RUN mkdir src \
     && echo 'fn main() {}' > src/main.rs \
     && touch src/lib.rs \
     && cargo build --release --locked \
-    && rm -rf src target/release/team12401* target/release/deps/team12401* target/release/.fingerprint/team12401*
+    && rm -rf src target/release/team12401* target/release/deps/team12401* \
+        target/release/deps/libteam12401* target/release/.fingerprint/team12401*
 
 COPY src ./src
 COPY templates ./templates
-RUN cargo build --release --locked
+# COPY keeps the files' original mtimes, which can be older than the dummy
+# build; touch them so cargo always rebuilds the real crate (otherwise the
+# empty dummy binary gets shipped).
+RUN touch src/main.rs src/lib.rs \
+    && cargo build --release --locked
 
 FROM debian:bookworm-slim
 RUN apt-get update \
