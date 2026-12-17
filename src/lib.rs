@@ -6,6 +6,7 @@ pub mod mailer;
 pub mod routes;
 pub mod spam;
 pub mod state;
+pub mod views;
 
 pub use routes::app;
 pub use state::AppState;

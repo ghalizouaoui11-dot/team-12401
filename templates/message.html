@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="message">
+<h1>{{ heading }}</h1>
+<p>{{ body }}</p>
+{% if show_email %}
+<p class="message-email"><a href="mailto:{{ page.site.contact_email }}">{{ page.site.contact_email }}</a></p>
+{% endif %}
+<p><a class="button" href="{{ page.home_url() }}">{{ page.t.errors.back_home }}</a></p>
+</section>
+{% endblock %}

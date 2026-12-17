@@ -1,0 +1,61 @@
+<form method="post" action="/{{ page.lang.code() }}/sponsors/contact" id="contact" novalidate>
+{% if let Some(banner) = form.banner %}
+<p class="form-banner" role="alert">{{ banner }}</p>
+{% endif %}
+{% if form.has_errors() %}
+<div class="error-summary" role="alert" tabindex="-1">
+<p>{{ page.t.form.errors_summary }}</p>
+<ul>
+{% for (id, msg) in form.summary() %}
+<li><a href="#{{ id }}">{{ msg }}</a></li>
+{% endfor %}
+</ul>
+</div>
+{% endif %}
+<p class="required-hint">{{ page.t.form.required_hint }}</p>
+
+<div class="field">
+<label for="name">{{ page.t.form.name }} *</label>
+<input type="text" id="name" name="name" value="{{ form.val("name") }}" maxlength="100" autocomplete="name" required aria-required="true"{% if form.err("name").is_some() %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
+{% if let Some(msg) = form.err("name") %}<p class="field-error" id="name-error">{{ msg }}</p>{% endif %}
+</div>
+
+<div class="field">
+<label for="organisation">{{ page.t.form.organisation }} *</label>
+<input type="text" id="organisation" name="organisation" value="{{ form.val("organisation") }}" maxlength="150" autocomplete="organization" required aria-required="true"{% if form.err("organisation").is_some() %} aria-invalid="true" aria-describedby="organisation-error"{% endif %}>
+{% if let Some(msg) = form.err("organisation") %}<p class="field-error" id="organisation-error">{{ msg }}</p>{% endif %}
+</div>
+
+<div class="field">
+<label for="email">{{ page.t.form.email }} *</label>
+<input type="email" id="email" name="email" value="{{ form.val("email") }}" maxlength="254" autocomplete="email" required aria-required="true"{% if form.err("email").is_some() %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
+{% if let Some(msg) = form.err("email") %}<p class="field-error" id="email-error">{{ msg }}</p>{% endif %}
+</div>
+
+<div class="field">
+<label for="phone">{{ page.t.form.phone }} ({{ page.t.form.optional }})</label>
+<input type="tel" id="phone" name="phone" value="{{ form.val("phone") }}" maxlength="30" autocomplete="tel"{% if form.err("phone").is_some() %} aria-invalid="true" aria-describedby="phone-error"{% endif %}>
+{% if let Some(msg) = form.err("phone") %}<p class="field-error" id="phone-error">{{ msg }}</p>{% endif %}
+</div>
+
+<div class="field">
+<label for="interest">{{ page.t.form.interest }} *</label>
+<select id="interest" name="interest" required aria-required="true"{% if form.err("interest").is_some() %} aria-invalid="true" aria-describedby="interest-error"{% endif %}>
+{% for tier in tiers %}
+<option value="{{ tier.id }}"{% if form.val("interest") == tier.id.as_str() %} selected{% endif %}>{{ page.tier_name(tier) }}</option>
+{% endfor %}
+<option value="other"{% if form.val("interest") == "other" %} selected{% endif %}>{{ page.t.form.interest_other }}</option>
+</select>
+{% if let Some(msg) = form.err("interest") %}<p class="field-error" id="interest-error">{{ msg }}</p>{% endif %}
+</div>
+
+<div class="field">
+<label for="message">{{ page.t.form.message }} *</label>
+<textarea id="message" name="message" rows="6" maxlength="2000" required aria-required="true"{% if form.err("message").is_some() %} aria-invalid="true" aria-describedby="message-error"{% endif %}>{{ form.val("message") }}</textarea>
+{% if let Some(msg) = form.err("message") %}<p class="field-error" id="message-error">{{ msg }}</p>{% endif %}
+</div>
+
+<div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<input type="hidden" name="token" value="{{ form.token }}">
+<button type="submit" class="button">{{ page.t.form.submit }}</button>
+</form>

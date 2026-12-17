@@ -35,13 +35,14 @@ async fn main() {
     }
 
     let port = config.port;
+    let asset_version = team12401::views::asset_version(&config.static_dir);
     let limiter = RateLimiter::new(config.rate_limit_per_hour, Duration::from_secs(3600));
     let state = AppState {
         config: Arc::new(config),
         content: Arc::new(content),
         mailer: Arc::new(LogMailer),
         limiter: Arc::new(limiter),
-        asset_version: String::new(),
+        asset_version,
     };
 
     let addr = SocketAddr::from(([0, 0, 0, 0], port));

@@ -27,15 +27,24 @@ pub fn test_state() -> AppState {
             config.rate_limit_per_hour,
             Duration::from_secs(3600),
         )),
-        asset_version: String::new(),
+        asset_version: team12401::views::asset_version(&config.static_dir),
     }
 }
 
 pub async fn get(app: Router, uri: &str) -> (StatusCode, HeaderMap, String) {
-    let res = app
-        .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
-        .await
-        .unwrap();
+    get_with(app, uri, &[]).await
+}
+
+pub async fn get_with(
+    app: Router,
+    uri: &str,
+    headers: &[(&str, &str)],
+) -> (StatusCode, HeaderMap, String) {
+    let mut req = Request::builder().uri(uri);
+    for (k, v) in headers {
+        req = req.header(*k, *v);
+    }
+    let res = app.oneshot(req.body(Body::empty()).unwrap()).await.unwrap();
     let status = res.status();
     let headers = res.headers().clone();
     let bytes = res.into_body().collect().await.unwrap().to_bytes();
