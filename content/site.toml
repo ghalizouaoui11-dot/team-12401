@@ -1,0 +1,9 @@
+# Team-wide facts used on every page. See content/README.md.
+team_number = 12401
+team_name = "Placeholder"
+country_en = "Morocco"
+country_fr = "Maroc"
+instagram_url = "https://www.instagram.com/"
+instagram_handle = "@[TODO: instagram handle]"
+contact_email = "[TODO: contact@example.com]"
+default_lang = "fr"

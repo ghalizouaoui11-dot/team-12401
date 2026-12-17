@@ -1,0 +1,105 @@
+[meta]
+home_title = "Équipe 12401 | FIRST Robotics Competition, Maroc"
+home_description = "L'équipe 12401 est une équipe marocaine de la FIRST Robotics Competition, l'une des 10 premières équipes FRC d'Afrique."
+team_title = "Notre équipe | Équipe 12401"
+team_description = "Découvrez les élèves et les mentors de l'équipe 12401, l'une des 10 premières équipes FRC d'Afrique."
+sponsors_title = "Devenir partenaire | Équipe 12401"
+sponsors_description = "Soutenez l'équipe 12401, l'une des premières équipes FRC d'Afrique. Découvrez nos formules de partenariat, téléchargez notre brochure et contactez-nous."
+thanks_title = "Message envoyé | Équipe 12401"
+og_image_alt = "L'équipe 12401, équipe marocaine de la FIRST Robotics Competition"
+
+[nav]
+home = "Accueil"
+team = "Équipe"
+sponsors = "Partenaires"
+switch_to = "English"
+skip_to_content = "Aller au contenu"
+menu = "Menu"
+
+[home]
+hero_kicker = "Équipe 12401 · Maroc"
+hero_title = "L'une des 10 premières équipes FRC d'Afrique"
+hero_subtitle = "Nous sommes des élèves marocains qui conçoivent, construisent et programment des robots, et nous ouvrons la voie aux ingénieurs africains sur la scène mondiale."
+what_is_frc_title = "Qu'est-ce que la FRC ?"
+what_is_frc_body = "La FIRST Robotics Competition est une compétition internationale de robotique pour lycéens. Chaque équipe conçoit, construit et programme un robot, puis s'affronte avec lui, en alliance, face à des équipes du monde entier."
+sponsor_cta_title = "Soutenez une équipe pionnière"
+sponsor_cta_body = "Votre soutien permet à une jeune équipe marocaine de concourir à l'international et d'inspirer la prochaine génération d'ingénieurs. Découvrez ce qu'offre chaque formule de partenariat."
+sponsor_cta_button = "Devenir partenaire"
+instagram_cta_title = "Suivez l'aventure"
+instagram_cta_body = "Les séances de construction, les compétitions et les coulisses de l'équipe sont sur notre Instagram."
+instagram_cta_button = "Voir notre Instagram"
+
+[[home.highlights]]
+title = "[TODO : titre du point fort 1]"
+body = "[TODO : une ou deux phrases sur ce point fort]"
+
+[[home.highlights]]
+title = "[TODO : titre du point fort 2]"
+body = "[TODO : une ou deux phrases sur ce point fort]"
+
+[[home.highlights]]
+title = "[TODO : titre du point fort 3]"
+body = "[TODO : une ou deux phrases sur ce point fort]"
+
+[team]
+story_title = "Notre histoire"
+story_body = "[TODO : raconter l'histoire de l'équipe : sa naissance, ses motivations, ce qui la porte. L'équipe 12401 est l'une des 10 premières équipes FRC d'Afrique.]"
+members_title = "Les membres"
+mentors_title = "Les mentors"
+robot_title = "Le robot"
+robot_body = "[TODO : décrire le robot et la saison en cours.]"
+achievements_title = "Nos réalisations"
+achievements = ["[TODO : réalisation 1]", "[TODO : réalisation 2]"]
+
+[sponsors]
+why_title = "Pourquoi nous soutenir ?"
+why_body = "[TODO : expliquer l'impact d'un partenariat : élèves formés, visibilité pour le partenaire et ce que financent les fonds. L'équipe 12401 est l'une des 10 premières équipes FRC d'Afrique.]"
+tiers_title = "Nos formules de partenariat"
+current_title = "Nos partenaires"
+no_sponsors_yet = "Nos premiers partenaires apparaîtront ici. Votre organisation pourrait être l'une des premières."
+brochure_title = "Brochure de partenariat"
+brochure_body = "Téléchargez notre brochure pour la partager avec vos décideurs."
+brochure_button = "Télécharger la brochure (PDF)"
+form_title = "Contactez-nous"
+form_intro = "Présentez-nous votre organisation et la manière dont vous souhaitez soutenir l'équipe. Nous vous répondrons par e-mail."
+
+[form]
+name = "Votre nom"
+organisation = "Organisation"
+email = "Adresse e-mail"
+phone = "Téléphone"
+optional = "facultatif"
+interest = "Je suis intéressé(e) par"
+interest_other = "Autre / soutien en nature"
+message = "Message"
+submit = "Envoyer le message"
+required_hint = "Les champs marqués d'un * sont obligatoires."
+errors_summary = "Merci de corriger les points suivants :"
+
+[errors]
+required = "Ce champ est obligatoire."
+too_short = "Ce texte est trop court."
+too_long = "Ce texte est trop long."
+invalid_email = "Merci de saisir une adresse e-mail valide."
+invalid_phone = "N'utilisez que des chiffres, des espaces et les signes + ( ) - . dans le numéro de téléphone."
+invalid_interest = "Merci de choisir l'une des options proposées."
+too_many_links = "Merci de ne pas mettre plus de 3 liens dans votre message."
+expired = "Le formulaire a expiré. Merci de recharger la page et de réessayer."
+rate_limited_title = "Trop de messages"
+rate_limited_body = "Vous avez envoyé plusieurs messages en peu de temps. Merci de réessayer plus tard."
+send_failed_title = "Votre message n'a pas pu être envoyé"
+send_failed_body = "Un problème est survenu de notre côté. Merci de nous écrire directement par e-mail."
+not_found_title = "Page introuvable"
+not_found_body = "La page que vous cherchez n'existe pas ou a été déplacée."
+back_home = "Retour à l'accueil"
+
+[thanks]
+title = "Merci !"
+body = "Votre message a bien été envoyé. Nous vous répondrons par e-mail très bientôt."
+back = "Retour à la page des partenaires"
+
+[footer]
+instagram = "Instagram"
+contact = "Contact"
+first_attribution = "FIRST® et FIRST® Robotics Competition sont des marques déposées de FIRST (For Inspiration and Recognition of Science and Technology). Ce site n'est pas affilié à FIRST."
+rights = "Tous droits réservés."

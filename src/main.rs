@@ -22,10 +22,21 @@ async fn main() {
         }
     };
 
+    let content = match Content::load(&config.content_dir, &config.static_dir) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("content error: {e}");
+            std::process::exit(1);
+        }
+    };
+    for todo in content.todo_placeholders() {
+        tracing::warn!("content placeholder still to fill in: {todo}");
+    }
+
     let port = config.port;
     let state = AppState {
         config: Arc::new(config),
-        content: Arc::new(Content),
+        content: Arc::new(content),
         mailer: Arc::new(LogMailer),
         limiter: Arc::new(RateLimiter),
         asset_version: String::new(),

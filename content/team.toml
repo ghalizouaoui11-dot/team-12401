@@ -1,0 +1,22 @@
+# Team members and mentors. Add a photo by putting the file in static/img/
+# and setting photo = "img/your-file.webp". Without `photo`, a placeholder is shown.
+
+[[members]]
+name = "[TODO: member 1]"
+role_en = "[TODO: role]"
+role_fr = "[TODO : rôle]"
+
+[[members]]
+name = "[TODO: member 2]"
+role_en = "[TODO: role]"
+role_fr = "[TODO : rôle]"
+
+[[members]]
+name = "[TODO: member 3]"
+role_en = "[TODO: role]"
+role_fr = "[TODO : rôle]"
+
+[[mentors]]
+name = "[TODO: mentor 1]"
+role_en = "[TODO: mentor role]"
+role_fr = "[TODO : rôle de mentor]"

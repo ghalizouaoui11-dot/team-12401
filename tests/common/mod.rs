@@ -14,9 +14,13 @@ use team12401::spam::RateLimiter;
 use tower::ServiceExt;
 
 pub fn test_state() -> AppState {
+    let config = Config::for_tests();
     AppState {
-        config: Arc::new(Config::for_tests()),
-        content: Arc::new(Content),
+        config: Arc::new(config.clone()),
+        content: Arc::new(
+            Content::load(&config.content_dir, &config.static_dir)
+                .expect("shipped content must load"),
+        ),
         mailer: Arc::new(LogMailer),
         limiter: Arc::new(RateLimiter),
         asset_version: String::new(),
