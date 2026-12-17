@@ -5,6 +5,7 @@ use axum::http::{HeaderMap, Uri, header};
 use axum::response::{IntoResponse, Redirect, Response};
 
 use crate::lang::{Lang, negotiate};
+use crate::routes::contact::no_store;
 use crate::state::AppState;
 use crate::views::{
     FormView, MessageKind, home_page, message_page, sponsors_page, team_page, thanks_page,
@@ -15,11 +16,16 @@ fn not_found_fr(state: &AppState) -> Response {
     message_page(state, Lang::Fr, MessageKind::NotFound)
 }
 
-pub async fn root(headers: HeaderMap) -> Redirect {
+pub async fn root(headers: HeaderMap) -> Response {
     let accept = headers
         .get(header::ACCEPT_LANGUAGE)
         .and_then(|v| v.to_str().ok());
-    Redirect::to(&format!("/{}/", negotiate(accept).code()))
+    let mut res = Redirect::to(&format!("/{}/", negotiate(accept).code())).into_response();
+    res.headers_mut().insert(
+        header::VARY,
+        axum::http::HeaderValue::from_static("Accept-Language"),
+    );
+    res
 }
 
 pub async fn bare_lang(State(state): State<AppState>, Path(lang): Path<String>) -> Response {
@@ -45,12 +51,12 @@ pub async fn team(State(state): State<AppState>, Path(lang): Path<String>) -> Re
 
 pub async fn sponsors(State(state): State<AppState>, Path(lang): Path<String>) -> Response {
     match Lang::from_code(&lang) {
-        Some(lang) => sponsors_page(
+        Some(lang) => no_store(sponsors_page(
             &state,
             lang,
             FormView::fresh(&state),
             axum::http::StatusCode::OK,
-        ),
+        )),
         None => not_found_fr(&state),
     }
 }

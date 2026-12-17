@@ -2,9 +2,9 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use team12401::config::Config;
+use team12401::config::{Config, MailMode};
 use team12401::content::Content;
-use team12401::mailer::LogMailer;
+use team12401::mailer::{LogMailer, Mailer, SmtpMailer};
 use team12401::spam::RateLimiter;
 use team12401::{AppState, app};
 use tracing_subscriber::EnvFilter;
@@ -36,11 +36,21 @@ async fn main() {
 
     let port = config.port;
     let asset_version = team12401::views::asset_version(&config.static_dir);
+    let mailer: Arc<dyn Mailer> = match (config.mail_mode, config.smtp.as_ref()) {
+        (MailMode::Smtp, Some(smtp)) => match SmtpMailer::new(smtp) {
+            Ok(m) => Arc::new(m),
+            Err(e) => {
+                eprintln!("cannot set up SMTP: {e}");
+                std::process::exit(1);
+            }
+        },
+        _ => Arc::new(LogMailer),
+    };
     let limiter = RateLimiter::new(config.rate_limit_per_hour, Duration::from_secs(3600));
     let state = AppState {
         config: Arc::new(config),
         content: Arc::new(content),
-        mailer: Arc::new(LogMailer),
+        mailer,
         limiter: Arc::new(limiter),
         asset_version,
     };

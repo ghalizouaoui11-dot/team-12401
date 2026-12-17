@@ -1,3 +1,4 @@
+pub mod contact;
 pub mod pages;
 pub mod seo;
 
@@ -6,7 +7,7 @@ use axum::extract::Request;
 use axum::http::{HeaderName, HeaderValue, header};
 use axum::middleware::{self, Next};
 use axum::response::Response;
-use axum::routing::get;
+use axum::routing::{get, post};
 use tower_http::compression::CompressionLayer;
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
@@ -53,6 +54,7 @@ pub fn app(state: AppState) -> Router {
         .route("/{lang}/team", get(pages::team))
         .route("/{lang}/sponsors", get(pages::sponsors))
         .route("/{lang}/sponsors/thanks", get(pages::thanks))
+        .route("/{lang}/sponsors/contact", post(contact::submit))
         .fallback(pages::fallback)
         .with_state(state)
         .merge(static_files)

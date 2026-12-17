@@ -49,6 +49,7 @@ async fn root_redirects_by_accept_language() {
     let (status, headers, _) = get_with(app(test_state()), "/", &[("accept-language", "en")]).await;
     assert!(status == 302 || status == 303, "{status}");
     assert_eq!(headers["location"], "/en/");
+    assert_eq!(headers["vary"], "Accept-Language");
 
     let (status, headers, _) = get(app(test_state()), "/").await;
     assert!(status == 302 || status == 303, "{status}");
