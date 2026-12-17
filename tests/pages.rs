@@ -305,7 +305,7 @@ async fn message_pages_have_statuses() {
     let state = test_state();
     for (kind, status, shows_email) in [
         (MessageKind::NotFound, 404, false),
-        (MessageKind::RateLimited, 429, false),
+        (MessageKind::RateLimited, 429, true),
         (MessageKind::SendFailed, 503, true),
     ] {
         let res = message_page(&state, Lang::Fr, kind);

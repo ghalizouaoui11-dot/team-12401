@@ -351,7 +351,7 @@ pub fn message_page(state: &AppState, lang: Lang, kind: MessageKind) -> Response
             StatusCode::TOO_MANY_REQUESTS,
             &t.errors.rate_limited_title,
             &t.errors.rate_limited_body,
-            false,
+            true,
         ),
         MessageKind::SendFailed => (
             StatusCode::SERVICE_UNAVAILABLE,

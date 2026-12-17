@@ -178,7 +178,8 @@ async fn sixth_post_in_hour_is_rate_limited() {
     }
     let (status, _, body) = post(&state, &fields, None).await;
     assert_eq!(status, 429);
-    assert!(body.contains(&state.content.site.contact_email));
+    assert!(body.contains("class=\"message-email\""), "in-body email");
+    assert!(body.contains(&format!("mailto:{}", state.content.site.contact_email)));
 }
 
 #[tokio::test]
@@ -205,7 +206,8 @@ async fn send_failure_shows_fallback_email() {
     let fields = valid_fields(&token(&state));
     let (status, _, body) = post(&state, &fields, None).await;
     assert_eq!(status, 503);
-    assert!(body.contains(&state.content.site.contact_email));
+    assert!(body.contains("class=\"message-email\""), "in-body email");
+    assert!(body.contains(&format!("mailto:{}", state.content.site.contact_email)));
 }
 
 #[tokio::test]
