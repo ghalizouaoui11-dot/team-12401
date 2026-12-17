@@ -105,22 +105,34 @@ impl RateLimiter {
     }
 }
 
-/// The client address. With `trust_proxy` the last parseable `X-Forwarded-For` entry wins
-/// (the one appended by our own proxy); otherwise, or if none parses, the socket peer.
+/// The client address. With `trust_proxy`, only the right-most entry of the last
+/// `X-Forwarded-For` line counts: our own proxy appends the real client there, while
+/// everything to its left is client-supplied and spoofable. An optional port is stripped
+/// (`1.2.3.4:80`, `[::1]:443`, `[::1]`). If that entry is unparseable, or the line is not
+/// visible ASCII, we fall back to the socket peer instead of trusting an earlier entry.
 pub fn client_ip(headers: &HeaderMap, peer: Option<IpAddr>, trust_proxy: bool) -> Option<IpAddr> {
-    if trust_proxy {
-        let forwarded = headers
-            .get_all("x-forwarded-for")
-            .iter()
-            .filter_map(|v| v.to_str().ok())
-            .flat_map(|v| v.split(','))
-            .filter_map(|p| p.trim().parse::<IpAddr>().ok())
-            .next_back();
-        if forwarded.is_some() {
-            return forwarded;
-        }
+    if !trust_proxy {
+        return peer;
     }
-    peer
+    headers
+        .get_all("x-forwarded-for")
+        .iter()
+        .next_back()
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.rsplit(',').next())
+        .and_then(|entry| parse_forwarded(entry.trim()))
+        .or(peer)
+}
+
+fn parse_forwarded(entry: &str) -> Option<IpAddr> {
+    let host = if let Some(rest) = entry.strip_prefix('[') {
+        rest.split_once(']')?.0
+    } else if entry.matches(':').count() == 1 {
+        entry.split_once(':')?.0
+    } else {
+        entry
+    };
+    host.parse().ok()
 }
 
 #[cfg(test)]
@@ -235,15 +247,37 @@ mod tests {
     }
 
     #[test]
-    fn client_ip_uses_last_valid_forwarded_when_trusted() {
+    fn client_ip_uses_rightmost_forwarded_when_trusted() {
         assert_eq!(
             client_ip(&xff("1.1.1.1, 2.2.2.2"), ip("10.0.0.1"), true),
             ip("2.2.2.2")
         );
         assert_eq!(
             client_ip(&xff("1.1.1.1, garbage"), ip("10.0.0.1"), true),
-            ip("1.1.1.1")
+            ip("10.0.0.1")
         );
+    }
+
+    #[test]
+    fn client_ip_strips_port_from_rightmost() {
+        let peer = ip("10.0.0.1");
+        assert_eq!(
+            client_ip(&xff("9.9.9.9, 1.2.3.4:5678"), peer, true),
+            ip("1.2.3.4")
+        );
+        assert_eq!(
+            client_ip(&xff("9.9.9.9, [2001:db8::1]:443"), peer, true),
+            ip("2001:db8::1")
+        );
+        assert_eq!(
+            client_ip(&xff("9.9.9.9, [2001:db8::1]"), peer, true),
+            ip("2001:db8::1")
+        );
+        assert_eq!(
+            client_ip(&xff("9.9.9.9, 2001:db8::1"), peer, true),
+            ip("2001:db8::1")
+        );
+        assert_eq!(client_ip(&xff("9.9.9.9, unknown"), peer, true), peer);
     }
 
     #[test]
