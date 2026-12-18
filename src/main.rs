@@ -5,7 +5,7 @@ use std::time::Duration;
 use team12401::config::{Config, MailMode};
 use team12401::content::Content;
 use team12401::mailer::{LogMailer, Mailer, SmtpMailer};
-use team12401::spam::RateLimiter;
+use team12401::spam::{RateLimiter, SpentTokens, TOKEN_MAX_AGE_SECS};
 use team12401::{AppState, app};
 use tracing_subscriber::EnvFilter;
 
@@ -57,11 +57,13 @@ async fn main() {
         }
     };
     let limiter = RateLimiter::new(config.rate_limit_per_hour, Duration::from_secs(3600));
+    let spent_tokens = SpentTokens::new(Duration::from_secs(TOKEN_MAX_AGE_SECS), 10_000);
     let state = AppState {
         config: Arc::new(config),
         content: Arc::new(content),
         mailer,
         limiter: Arc::new(limiter),
+        spent_tokens: Arc::new(spent_tokens),
         asset_version,
     };
 

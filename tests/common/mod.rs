@@ -14,7 +14,7 @@ use team12401::AppState;
 use team12401::config::Config;
 use team12401::content::Content;
 use team12401::mailer::{LogMailer, RecordingMailer};
-use team12401::spam::RateLimiter;
+use team12401::spam::{RateLimiter, SpentTokens, TOKEN_MAX_AGE_SECS};
 use tower::ServiceExt;
 
 pub fn test_state() -> AppState {
@@ -29,6 +29,10 @@ pub fn test_state() -> AppState {
         limiter: Arc::new(RateLimiter::new(
             config.rate_limit_per_hour,
             Duration::from_secs(3600),
+        )),
+        spent_tokens: Arc::new(SpentTokens::new(
+            Duration::from_secs(TOKEN_MAX_AGE_SECS),
+            10_000,
         )),
         asset_version: team12401::views::asset_version(&config.static_dir),
     }
@@ -52,7 +56,7 @@ pub fn valid_fields(token: &str) -> Vec<(&'static str, String)> {
             "message",
             "We would love to support the team this season.".into(),
         ),
-        ("website", String::new()),
+        ("extra_info", String::new()),
         ("token", token.to_owned()),
     ]
 }

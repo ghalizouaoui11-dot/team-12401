@@ -184,7 +184,7 @@ async fn sponsors_form_is_labelled_and_has_token_and_honeypot() {
         assert!(body.contains(&format!("<label for=\"{id}\"")), "label {id}");
         assert!(body.contains(&format!("id=\"{id}\"")), "input {id}");
     }
-    assert!(body.contains("name=\"website\""));
+    assert!(body.contains("name=\"extra_info\""));
     assert!(body.contains("name=\"token\" value=\""));
     assert!(!body.contains("<script"));
     assert!(!body.contains("style=\""));

@@ -33,40 +33,88 @@ impl Lang {
 }
 
 /// The supported language with the highest quality value in an
-/// `Accept-Language` header, or `default` when none is acceptable.
+/// `Accept-Language` header (RFC 9110 §12.4.2), or `default` when none is acceptable.
 pub fn negotiate(accept_language: Option<&str>, default: Lang) -> Lang {
     let Some(header) = accept_language else {
         return default;
     };
-    let mut best: Option<(f32, Lang)> = None;
-    for entry in header.split(',') {
+
+    let mut explicit: [Option<(f32, usize)>; 2] = [None, None];
+    let mut wildcard: Option<(f32, usize)> = None;
+
+    for (idx, entry) in header.split(',').enumerate() {
         let mut parts = entry.split(';');
         let tag = parts.next().unwrap_or("").trim();
+        if tag.is_empty() {
+            continue;
+        }
         let mut q = 1.0_f32;
+        let mut seen_q = false;
         let mut valid = true;
         for param in parts {
             let param = param.trim();
-            if let Some(v) = param.strip_prefix("q=") {
-                match v.trim().parse::<f32>() {
-                    Ok(parsed) if (0.0..=1.0).contains(&parsed) => q = parsed,
-                    _ => valid = false,
+            if let Some(v) = param
+                .strip_prefix("q=")
+                .or_else(|| param.strip_prefix("Q="))
+            {
+                if seen_q {
+                    valid = false;
+                } else {
+                    seen_q = true;
+                    match v.trim().parse::<f32>() {
+                        Ok(parsed) if (0.0..=1.0).contains(&parsed) => q = parsed,
+                        _ => valid = false,
+                    }
                 }
             } else if !param.is_empty() {
                 valid = false;
             }
         }
-        if !valid || q <= 0.0 {
+        if !valid {
             continue;
         }
+
+        if tag == "*" {
+            if wildcard.is_none_or(|(best_q, _)| q > best_q) {
+                wildcard = Some((q, idx));
+            }
+            continue;
+        }
+
         let primary = tag.split('-').next().unwrap_or("").to_ascii_lowercase();
         let Some(lang) = Lang::from_code(&primary) else {
             continue;
         };
-        if best.is_none_or(|(best_q, _)| q > best_q) {
-            best = Some((q, lang));
+        let slot = match lang {
+            Lang::Fr => 0,
+            Lang::En => 1,
+        };
+        if explicit[slot].is_none_or(|(best_q, _)| q > best_q) {
+            explicit[slot] = Some((q, idx));
         }
     }
-    best.map_or(default, |(_, lang)| lang)
+
+    let mut best: Option<(f32, usize, Lang)> = None;
+    for lang in [default, default.other()] {
+        let slot = match lang {
+            Lang::Fr => 0,
+            Lang::En => 1,
+        };
+        let effective = match explicit[slot] {
+            Some((q, order)) if q > 0.0 => Some((q, order)),
+            Some(_) => None, // Explicitly excluded via q=0
+            None => wildcard.filter(|(q, _)| *q > 0.0),
+        };
+        if let Some((q, order)) = effective
+            && best.is_none_or(|(best_q, best_order, _)| {
+                q > best_q || (q == best_q && order < best_order)
+            })
+        {
+            best = Some((q, order, lang));
+        }
+    }
+
+    best.map_or(default, |(_, _, lang)| lang)
 }
 
 #[cfg(test)]
@@ -103,5 +151,16 @@ mod tests {
             assert_ne!(lang.other(), lang);
         }
         assert_eq!(Lang::from_code("de"), None);
+    }
+
+    #[test]
+    fn negotiate_handles_uppercase_q_wildcard_and_zero_exclusion() {
+        assert_eq!(negotiate(Some("en;Q=0.9, fr;q=0.5"), Lang::Fr), Lang::En);
+        assert_eq!(
+            negotiate(Some("de-DE, fr;q=0, *;q=0.5"), Lang::Fr),
+            Lang::En
+        );
+        assert_eq!(negotiate(Some("*;q=0.9, en;q=0.5"), Lang::Fr), Lang::Fr);
+        assert_eq!(negotiate(Some("en;q=0.1;q=0.9"), Lang::Fr), Lang::Fr);
     }
 }

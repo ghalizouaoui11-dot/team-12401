@@ -4,7 +4,7 @@ use crate::config::Config;
 use crate::content::Content;
 use crate::lang::Lang;
 use crate::mailer::Mailer;
-use crate::spam::RateLimiter;
+use crate::spam::{RateLimiter, SpentTokens};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -12,6 +12,7 @@ pub struct AppState {
     pub content: Arc<Content>,
     pub mailer: Arc<dyn Mailer>,
     pub limiter: Arc<RateLimiter>,
+    pub spent_tokens: Arc<SpentTokens>,
     pub asset_version: String,
 }
 
@@ -27,6 +28,8 @@ impl AppState {
 pub(crate) fn test_state() -> AppState {
     use std::time::Duration;
 
+    use crate::spam::TOKEN_MAX_AGE_SECS;
+
     let config = Config::for_tests();
     AppState {
         content: Arc::new(
@@ -37,6 +40,10 @@ pub(crate) fn test_state() -> AppState {
         limiter: Arc::new(RateLimiter::new(
             config.rate_limit_per_hour,
             Duration::from_secs(3600),
+        )),
+        spent_tokens: Arc::new(SpentTokens::new(
+            Duration::from_secs(TOKEN_MAX_AGE_SECS),
+            10_000,
         )),
         asset_version: crate::views::asset_version(&config.static_dir),
         config: Arc::new(config),

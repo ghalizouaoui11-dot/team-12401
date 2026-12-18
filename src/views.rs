@@ -525,8 +525,11 @@ mod tests {
         assert!(!view.has_errors());
         assert!(view.banner.is_none());
         assert_eq!(view.val("name"), "");
-        let (issued, _) = view.token.split_once('.').expect("issued.sig");
-        assert!(issued.parse::<u64>().unwrap() <= now_unix());
+        let parts: Vec<&str> = view.token.split('.').collect();
+        assert_eq!(parts.len(), 3, "issued.nonce.sig");
+        assert!(parts[0].parse::<u64>().unwrap() <= now_unix());
+        assert_eq!(parts[1].len(), 32);
+        assert_eq!(parts[2].len(), 64);
     }
 
     #[test]

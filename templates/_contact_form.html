@@ -55,7 +55,7 @@
 {% if let Some(msg) = form.err("message") %}<p class="field-error" id="message-error">{{ msg }}</p>{% endif %}
 </div>
 
-<div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<div class="hp" aria-hidden="true"><label>Website<input name="extra_info" tabindex="-1" autocomplete="off"></label></div>
 <input type="hidden" name="token" value="{{ form.token }}">
 <button type="submit" class="button">{{ page.t.form.submit }}</button>
 </form>

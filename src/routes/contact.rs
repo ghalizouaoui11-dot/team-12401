@@ -76,7 +76,7 @@ pub async fn submit(
     });
 
     // 1. Honeypot: bots fill it, people never see it.
-    if !form.website.trim().is_empty() {
+    if !form.extra_info.trim().is_empty() {
         tracing::info!(%ip, reason = "honeypot", "contact form dropped");
         return thanks_redirect(lang);
     }
@@ -88,12 +88,12 @@ pub async fn submit(
         now_unix(),
         config.min_fill_secs,
     ) {
-        TokenCheck::Ok => {}
+        TokenCheck::Ok(_) => {}
         TokenCheck::Invalid => {
             tracing::info!(%ip, reason = "invalid_token", "contact form dropped");
             return thanks_redirect(lang);
         }
-        TokenCheck::TooFast => {
+        TokenCheck::TooFast | TokenCheck::ClockSkew => {
             tracing::info!(%ip, reason = "too_fast", "contact form dropped");
             return thanks_redirect(lang);
         }
@@ -104,7 +104,7 @@ pub async fn submit(
         }
     }
 
-    // 3. Validation, plus a check that lettre can use the address as Reply-To.
+    // 3. Validation (includes lettre::Address check for Reply-To).
     let tier_ids: Vec<&str> = state
         .content
         .sponsors
@@ -116,14 +116,10 @@ pub async fn submit(
         Ok(v) => v,
         Err(errors) => return rerender(&state, lang, form, errors, None),
     };
-    if valid.email.parse::<lettre::Address>().is_err() {
-        let errors = BTreeMap::from([(Field::Email, FormError::InvalidEmail)]);
-        return rerender(&state, lang, form, errors, None);
-    }
 
     // 4. Rate limit. Only submissions that would be delivered use up allowance, so spam
     //    drops and validation errors never lock a real sender out.
-    if !state.limiter.check(ip, Instant::now()) {
+    if state.limiter.check(ip, Instant::now()).is_err() {
         tracing::info!(%ip, reason = "rate_limited", "contact form rejected");
         return message_page(&state, lang, MessageKind::RateLimited);
     }
@@ -249,9 +245,9 @@ mod tests {
         let issued: u64 = token.split_once('.').unwrap().0.parse().unwrap();
         assert!((before - 30..=after - 30).contains(&issued), "{issued}");
         // ...so the corrected resubmission passes the minimum-fill check right away.
-        assert_eq!(
+        assert!(matches!(
             check_token(&state.config.form_secret, token, after, 30),
-            TokenCheck::Ok
-        );
+            TokenCheck::Ok(_)
+        ));
     }
 }

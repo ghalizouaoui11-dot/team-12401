@@ -121,7 +121,7 @@ async fn unparseable_reply_to_is_field_error() {
 async fn honeypot_pretends_success() {
     let (state, mailer) = setup();
     let mut fields = valid_fields(&token(&state));
-    set(&mut fields, "website", "http://spam");
+    set(&mut fields, "extra_info", "http://spam");
     let (status, headers, _) = post(&state, &fields, None).await;
     assert_eq!(status, 303);
     assert_eq!(headers["location"], "/en/sponsors/thanks");
@@ -232,7 +232,7 @@ async fn invalid_and_spam_posts_do_not_consume_rate_limit() {
     let (state, mailer) = setup();
     let good = valid_fields(&token(&state));
     let mut spam = good.clone();
-    set(&mut spam, "website", "http://spam");
+    set(&mut spam, "extra_info", "http://spam");
     let mut invalid = good.clone();
     set(&mut invalid, "email", "");
     for _ in 0..3 {
@@ -296,8 +296,12 @@ async fn sponsors_get_includes_fresh_token() {
     let marker = "name=\"token\" value=\"";
     let start = body.find(marker).expect("token field") + marker.len();
     let value = &body[start..body[start..].find('"').unwrap() + start];
-    let (digits, hex) = value.split_once('.').expect("issued.sig");
+    let parts: Vec<&str> = value.split('.').collect();
+    assert_eq!(parts.len(), 3, "issued.nonce.sig");
+    let (digits, nonce, hex) = (parts[0], parts[1], parts[2]);
     assert!(!digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()));
+    assert_eq!(nonce.len(), 32);
+    assert!(nonce.chars().all(|c| c.is_ascii_hexdigit()));
     assert_eq!(hex.len(), 64);
     assert!(hex.chars().all(|c| c.is_ascii_hexdigit()));
 }

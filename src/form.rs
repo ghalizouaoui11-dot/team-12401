@@ -25,7 +25,7 @@ pub struct ContactForm {
     pub phone: String,
     pub interest: String,
     pub message: String,
-    pub website: String,
+    pub extra_info: String,
     pub token: String,
 }
 
@@ -105,12 +105,20 @@ fn email_ok(s: &str) -> bool {
     let Some((local, domain)) = s.split_once('@') else {
         return false;
     };
-    !local.is_empty() && domain.contains('.') && !domain.starts_with('.') && !domain.ends_with('.')
+    !local.is_empty()
+        && domain.contains('.')
+        && !domain.starts_with('.')
+        && !domain.ends_with('.')
+        && s.parse::<lettre::Address>().is_ok()
 }
 
 fn phone_ok(s: &str) -> bool {
-    s.chars()
-        .all(|c| c.is_ascii_digit() || matches!(c, '+' | '(' | ')' | '-' | '.' | ' '))
+    if s.is_empty() {
+        return true;
+    }
+    s.chars().any(|c| c.is_ascii_digit())
+        && s.chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, '+' | '(' | ')' | '-' | '.' | ' '))
 }
 
 pub fn validate(
@@ -125,10 +133,13 @@ pub fn validate(
     let phone = single_line(&form.phone);
     let interest = form.interest.trim().to_owned();
     // Browsers count a newline as one character in `maxlength`, but submit it as CRLF.
-    let message = form
+    let message: String = form
         .message
         .replace("\r\n", "\n")
         .replace('\r', "\n")
+        .chars()
+        .filter(|c| !c.is_control() || matches!(c, '\n' | '\t'))
+        .collect::<String>()
         .trim()
         .to_owned();
 
@@ -197,7 +208,7 @@ mod tests {
             phone: String::new(),
             interest: "gold".into(),
             message: "We would love to support the team this season.".into(),
-            website: String::new(),
+            extra_info: String::new(),
             token: String::new(),
         }
     }
@@ -403,5 +414,36 @@ mod tests {
         assert_eq!(FormError::InvalidPhone.message(&e), "E-invalid_phone");
         assert_eq!(FormError::InvalidInterest.message(&e), "E-invalid_interest");
         assert_eq!(FormError::TooManyLinks.message(&e), "E-too_many_links");
+    }
+
+    #[test]
+    fn validate_rejects_lettre_unparseable_email_alongside_other_errors() {
+        let mut f = good();
+        f.name = String::new();
+        f.email = "a..b@example.ma".into();
+        let errs = validate(&f, &TIERS).err().unwrap();
+        assert_eq!(errs.get(&Field::Name), Some(&FormError::Required));
+        assert_eq!(errs.get(&Field::Email), Some(&FormError::InvalidEmail));
+    }
+
+    #[test]
+    fn rejects_punctuation_only_phone() {
+        for bad in ["---", "+", "((("] {
+            let mut f = good();
+            f.phone = bad.into();
+            assert_eq!(
+                err_of(&f, Field::Phone),
+                Some(FormError::InvalidPhone),
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn message_strips_control_chars_keeping_newlines_and_tabs() {
+        let mut f = good();
+        f.message = "\x1b[31mHello\x00\tWorld\nline2 extra chars".into();
+        let v = validate(&f, &TIERS).expect("valid message");
+        assert_eq!(v.message, "[31mHello\tWorld\nline2 extra chars");
     }
 }

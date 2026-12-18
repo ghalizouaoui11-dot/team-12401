@@ -245,7 +245,7 @@ async fn bot_is_silently_dropped_and_does_not_block_a_real_sponsor_on_the_same_i
 
     // More honeypot hits than the hourly allowance: each looks like a success to the bot.
     let mut bot = valid_fields(&aged_token(&state));
-    set(&mut bot, "website", "http://spam.example");
+    set(&mut bot, "extra_info", "http://spam.example");
     for _ in 0..=limit {
         let (status, headers, _) = post_form(
             app(state.clone()),
