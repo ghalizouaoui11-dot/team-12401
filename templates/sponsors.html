@@ -12,7 +12,7 @@
 {% for tier in tiers %}
 <li class="tier" id="tier-{{ tier.id }}">
 <h3>{{ page.tier_name(tier) }}</h3>
-<p class="price">{{ tier.price }}</p>
+<p class="price">{{ page.tier_price(tier) }}</p>
 <ul class="marked-list">
 {% for perk in page.tier_perks(tier) %}
 <li>{{ perk }}</li>

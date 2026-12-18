@@ -24,7 +24,7 @@ Without a `photo` line a neutral placeholder picture is shown.
 
 ## sponsors.toml: tiers, brochures and sponsors
 
-- `[[tiers]]` blocks define the sponsorship levels: `id` (short, lowercase, used by the contact form, so avoid changing it), the names in both languages, the `price` text, and the lists of perks in both languages.
+- `[[tiers]]` blocks define the sponsorship levels: `id` (short, lowercase, used by the contact form, so avoid changing it), the names in both languages, `price_en` and `price_fr`, and the lists of perks in both languages.
 - To list a current sponsor, add a block at the end of the file:
 
       [[current]]

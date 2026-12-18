@@ -117,6 +117,10 @@ impl<'a> Page<'a> {
         tier.name(self.lang)
     }
 
+    pub fn tier_price<'t>(&self, tier: &'t Tier) -> &'t str {
+        tier.price(self.lang)
+    }
+
     pub fn tier_perks<'t>(&self, tier: &'t Tier) -> &'t [String] {
         tier.perks(self.lang)
     }
@@ -505,6 +509,8 @@ mod tests {
         let tier = &state.content.sponsors.tiers[2];
         assert_eq!(fr.tier_name(tier), tier.name_fr);
         assert_eq!(en.tier_name(tier), tier.name_en);
+        assert_eq!(fr.tier_price(tier), tier.price_fr);
+        assert_eq!(en.tier_price(tier), tier.price_en);
         assert_eq!(fr.tier_perks(tier), tier.perks_fr.as_slice());
         assert_eq!(en.tier_perks(tier), tier.perks_en.as_slice());
         let person = &state.content.team.members[0];

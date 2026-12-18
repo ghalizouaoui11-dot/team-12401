@@ -8,7 +8,8 @@ brochure_fr = "docs/sponsorship-fr.pdf"
 id = "bronze"
 name_en = "Bronze"
 name_fr = "Bronze"
-price = "[TODO: price in MAD]"
+price_en = "[TODO: price in MAD]"
+price_fr = "[TODO : montant en MAD]"
 perks_en = ["[TODO: perk 1]", "[TODO: perk 2]"]
 perks_fr = ["[TODO : avantage 1]", "[TODO : avantage 2]"]
 
@@ -16,7 +17,8 @@ perks_fr = ["[TODO : avantage 1]", "[TODO : avantage 2]"]
 id = "silver"
 name_en = "Silver"
 name_fr = "Argent"
-price = "[TODO: price in MAD]"
+price_en = "[TODO: price in MAD]"
+price_fr = "[TODO : montant en MAD]"
 perks_en = ["[TODO: perk 1]", "[TODO: perk 2]"]
 perks_fr = ["[TODO : avantage 1]", "[TODO : avantage 2]"]
 
@@ -24,7 +26,8 @@ perks_fr = ["[TODO : avantage 1]", "[TODO : avantage 2]"]
 id = "gold"
 name_en = "Gold"
 name_fr = "Or"
-price = "[TODO: price in MAD]"
+price_en = "[TODO: price in MAD]"
+price_fr = "[TODO : montant en MAD]"
 perks_en = ["[TODO: perk 1]", "[TODO: perk 2]"]
 perks_fr = ["[TODO : avantage 1]", "[TODO : avantage 2]"]
 
@@ -32,7 +35,8 @@ perks_fr = ["[TODO : avantage 1]", "[TODO : avantage 2]"]
 id = "title"
 name_en = "Title sponsor"
 name_fr = "Partenaire principal"
-price = "[TODO: price in MAD]"
+price_en = "[TODO: price in MAD]"
+price_fr = "[TODO : montant en MAD]"
 perks_en = ["[TODO: perk 1]", "[TODO: perk 2]"]
 perks_fr = ["[TODO : avantage 1]", "[TODO : avantage 2]"]
 

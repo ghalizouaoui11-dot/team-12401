@@ -1,17 +1,23 @@
-﻿//! Typed site content, loaded from `content/*.toml` at startup and validated.
+//! Typed site content, loaded from `content/*.toml` at startup and validated.
 //!
 //! The server refuses to start when anything is missing or inconsistent, so a
 //! page can never render with a blank or absent string.
 
 use std::fmt;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
 use crate::lang::Lang;
 
 const PLACEHOLDER_PERSON: &str = "img/placeholder-person.svg";
+const CORE_STATIC_ASSETS: [&str; 4] = [
+    "css/site.css",
+    "img/og.png",
+    "img/pattern.svg",
+    "favicon.svg",
+];
 const HIGHLIGHT_COUNT: usize = 3;
 
 #[derive(Debug)]
@@ -104,7 +110,8 @@ pub struct Tier {
     pub id: String,
     pub name_en: String,
     pub name_fr: String,
-    pub price: String,
+    pub price_en: String,
+    pub price_fr: String,
     pub perks_en: Vec<String>,
     pub perks_fr: Vec<String>,
 }
@@ -114,6 +121,13 @@ impl Tier {
         match lang {
             Lang::En => &self.name_en,
             Lang::Fr => &self.name_fr,
+        }
+    }
+
+    pub fn price(&self, lang: Lang) -> &str {
+        match lang {
+            Lang::En => &self.price_en,
+            Lang::Fr => &self.price_fr,
         }
     }
 
@@ -164,6 +178,7 @@ pub struct Meta {
     pub sponsors_description: String,
     pub thanks_title: String,
     pub og_image_alt: String,
+    pub new_tab_hint: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -238,7 +253,9 @@ pub struct FormStrings {
     pub phone: String,
     pub optional: String,
     pub interest: String,
+    pub interest_placeholder: String,
     pub interest_other: String,
+    pub honeypot: String,
     pub message: String,
     pub submit: String,
     pub required_hint: String,
@@ -256,6 +273,8 @@ pub struct Errors {
     pub invalid_interest: String,
     pub too_many_links: String,
     pub expired: String,
+    pub too_fast: String,
+    pub title_prefix: String,
     pub rate_limited_title: String,
     pub rate_limited_body: String,
     pub send_failed_title: String,
@@ -341,6 +360,45 @@ fn walk_strings(value: &toml::Value, path: &str, visit: &mut impl FnMut(&str, &s
     }
 }
 
+fn has_todo(s: &str) -> bool {
+    s.to_ascii_lowercase().contains("[todo")
+}
+
+fn valid_url(url: &str, allow_http: bool) -> bool {
+    if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return false;
+    }
+    let rest = if let Some(r) = url.strip_prefix("https://") {
+        r
+    } else if allow_http {
+        match url.strip_prefix("http://") {
+            Some(r) => r,
+            None => return false,
+        }
+    } else {
+        return false;
+    };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    !host.is_empty()
+}
+
+fn valid_tier_id(id: &str) -> bool {
+    let mut chars = id.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    (first.is_ascii_lowercase() || first.is_ascii_digit())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '-'))
+}
+
+fn safe_static_rel(rel: &str) -> bool {
+    !rel.is_empty()
+        && !rel.contains('\\')
+        && Path::new(rel)
+            .components()
+            .all(|c| matches!(c, Component::Normal(_)))
+}
+
 fn to_value<T: Serialize>(v: &T) -> toml::Value {
     toml::Value::try_from(v).expect("content structs always serialise to TOML")
 }
@@ -370,15 +428,22 @@ impl Content {
         }
     }
 
-    /// Dotted paths (prefixed by file name) of every value still containing `[TODO`.
+    /// Dotted paths (prefixed by file name) of every value still containing `[TODO`
+    /// (case-insensitive) plus a working `team_name = "Placeholder"`.
     pub fn todo_placeholders(&self) -> Vec<String> {
         let mut found = Vec::new();
         for (file, value) in self.files() {
             walk_strings(&value, "", &mut |path, s| {
-                if s.contains("[TODO") {
+                if has_todo(s) {
                     found.push(format!("{file}: {path}"));
                 }
             });
+        }
+        if self.site.team_name.eq_ignore_ascii_case("placeholder") {
+            let entry = "site.toml: team_name".to_string();
+            if !found.contains(&entry) {
+                found.push(entry);
+            }
         }
         found
     }
@@ -411,27 +476,67 @@ impl Content {
                     "{file}: home.highlights must have exactly {HIGHLIGHT_COUNT} entries (found {n})"
                 ));
             }
+            if strings.team.achievements.is_empty() {
+                problems.push(format!("{file}: team.achievements must not be empty"));
+            }
         }
 
-        if !self.site.instagram_url.starts_with("https://") {
-            problems.push("site.toml: instagram_url must start with https://".into());
+        if !valid_url(&self.site.instagram_url, false) {
+            problems.push("site.toml: instagram_url must be a valid https:// URL".into());
         }
-        if !self.site.contact_email.contains('@') {
-            problems.push("site.toml: contact_email must contain an @".into());
+        if !has_todo(&self.site.contact_email)
+            && self.site.contact_email.parse::<lettre::Address>().is_err()
+        {
+            problems.push("site.toml: contact_email must be a valid email address".into());
         }
         if !matches!(self.site.default_lang.as_str(), "fr" | "en") {
             problems.push("site.toml: default_lang must be \"fr\" or \"en\"".into());
+        }
+
+        if self.team.members.is_empty() {
+            problems.push("team.toml: members must not be empty".into());
+        }
+        if self.team.mentors.is_empty() {
+            problems.push("team.toml: mentors must not be empty".into());
+        }
+        if self.sponsors.tiers.is_empty() {
+            problems.push("sponsors.toml: tiers must not be empty".into());
         }
 
         let mut seen: Vec<&str> = Vec::new();
         for tier in &self.sponsors.tiers {
             if tier.id == "other" {
                 problems.push("sponsors.toml: tier id \"other\" is reserved".into());
+            } else if !valid_tier_id(&tier.id) {
+                problems.push(format!(
+                    "sponsors.toml: tier id \"{}\" must be a lowercase ASCII slug",
+                    tier.id
+                ));
             }
             if seen.contains(&tier.id.as_str()) {
                 problems.push(format!("sponsors.toml: duplicate tier id \"{}\"", tier.id));
             }
             seen.push(&tier.id);
+            if tier.perks_en.is_empty() {
+                problems.push(format!(
+                    "sponsors.toml: tier \"{}\" perks_en must not be empty",
+                    tier.id
+                ));
+            }
+            if tier.perks_fr.is_empty() {
+                problems.push(format!(
+                    "sponsors.toml: tier \"{}\" perks_fr must not be empty",
+                    tier.id
+                ));
+            }
+            if tier.perks_en.len() != tier.perks_fr.len() {
+                problems.push(format!(
+                    "sponsors.toml: tier \"{}\" perks_en ({}) and perks_fr ({}) must have the same length",
+                    tier.id,
+                    tier.perks_en.len(),
+                    tier.perks_fr.len()
+                ));
+            }
         }
         for sponsor in &self.sponsors.current {
             if !seen.contains(&sponsor.tier.as_str()) {
@@ -440,15 +545,20 @@ impl Content {
                     sponsor.name, sponsor.tier
                 ));
             }
+            if let Some(url) = &sponsor.url
+                && !valid_url(url, true)
+            {
+                problems.push(format!(
+                    "sponsors.toml: sponsor \"{}\" url must be a valid http:// or https:// URL",
+                    sponsor.name
+                ));
+            }
         }
 
         let mut check_static = |file: &str, what: &str, rel: &str| {
-            let unsafe_path = rel.starts_with('/')
-                || rel.starts_with('\\')
-                || rel.split(['/', '\\']).any(|part| part == "..");
-            if unsafe_path || !static_dir.join(rel).is_file() {
+            if !safe_static_rel(rel) || !static_dir.join(rel).is_file() {
                 problems.push(format!(
-                    "{file}: {what} refers to missing file static/{rel}"
+                    "{file}: {what} refers to missing or invalid file static/{rel}"
                 ));
             }
         };
@@ -461,6 +571,9 @@ impl Content {
             check_static("team.toml", "photo", person.photo_or_placeholder());
         }
         check_static("team.toml", "placeholder photo", PLACEHOLDER_PERSON);
+        for asset in CORE_STATIC_ASSETS {
+            check_static("static", "core asset", asset);
+        }
 
         problems
     }
@@ -663,8 +776,127 @@ mod tests {
         );
         let tier = &c.sponsors.tiers[0];
         assert_eq!(tier.name(crate::lang::Lang::En), tier.name_en);
+        assert_eq!(tier.price(crate::lang::Lang::En), tier.price_en);
+        assert_eq!(tier.price(crate::lang::Lang::Fr), tier.price_fr);
         assert_eq!(tier.perks(crate::lang::Lang::Fr), tier.perks_fr.as_slice());
         let p = &c.team.members[0];
         assert_eq!(p.photo_or_placeholder(), "img/placeholder-person.svg");
+    }
+
+    #[test]
+    fn sponsor_url_must_be_valid_http_or_https() {
+        for bad in ["javascript:alert(1)", "www.acme.ma", "https://"] {
+            let f = Fixture::new();
+            let mut text = fs::read_to_string(f.content().join("sponsors.toml")).unwrap();
+            text.push_str(&format!(
+                "\n[[current]]\nname = \"Acme\"\nlogo = \"img/placeholder-logo.svg\"\nurl = \"{bad}\"\ntier = \"gold\"\n"
+            ));
+            fs::write(f.content().join("sponsors.toml"), text).unwrap();
+            let err = f.load_err();
+            assert!(err.contains("url"), "{bad}: {err}");
+        }
+    }
+
+    #[test]
+    fn instagram_url_and_contact_email_strict_validation() {
+        let f = Fixture::new();
+        f.edit(
+            "site.toml",
+            "https://www.instagram.com/[TODO-handle]",
+            "https://",
+        );
+        assert!(f.load_err().contains("instagram_url"));
+
+        let f = Fixture::new();
+        f.edit(
+            "site.toml",
+            "[TODO: contact@example.com]",
+            "bad email@example.ma",
+        );
+        assert!(f.load_err().contains("contact_email"));
+
+        let f = Fixture::new();
+        f.edit(
+            "site.toml",
+            "[TODO: contact@example.com]",
+            "team@example.ma",
+        );
+        assert!(f.load().is_ok());
+    }
+
+    #[test]
+    fn tier_id_must_be_ascii_slug() {
+        for bad in ["gold ", " other ", "gold tier"] {
+            let f = Fixture::new();
+            f.edit("sponsors.toml", "id = \"gold\"", &format!("id = \"{bad}\""));
+            let err = f.load_err();
+            assert!(err.contains("tier"), "{bad:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn check_static_rejects_backslashes_and_drive_paths() {
+        let f = Fixture::new();
+        let mut text = fs::read_to_string(f.content().join("sponsors.toml")).unwrap();
+        text.push_str(
+            "\n[[current]]\nname = \"Acme\"\nlogo = \"img\\\\placeholder-logo.svg\"\ntier = \"gold\"\n",
+        );
+        fs::write(f.content().join("sponsors.toml"), text).unwrap();
+        assert!(f.load_err().contains("placeholder-logo.svg"));
+
+        let f = Fixture::new();
+        f.edit(
+            "sponsors.toml",
+            "docs/sponsorship-en.pdf",
+            "C:/Windows/win.ini",
+        );
+        assert!(f.load_err().contains("C:/Windows/win.ini"));
+    }
+
+    #[test]
+    fn empty_collections_and_mismatched_perk_counts_rejected() {
+        let f = Fixture::new();
+        f.edit(
+            "sponsors.toml",
+            "perks_en = [\"[TODO: perk 1]\", \"[TODO: perk 2]\"]",
+            "perks_en = []",
+        );
+        assert!(f.load_err().contains("perks"));
+
+        let f = Fixture::new();
+        f.edit(
+            "sponsors.toml",
+            "perks_en = [\"[TODO: perk 1]\", \"[TODO: perk 2]\"]",
+            "perks_en = [\"[TODO: perk 1]\"]",
+        );
+        assert!(f.load_err().contains("perks"));
+
+        let f = Fixture::new();
+        fs::write(
+            f.content().join("team.toml"),
+            "members = []\n\n[[mentors]]\nname = \"M\"\nrole_en = \"Mentor\"\nrole_fr = \"Mentor\"\n",
+        )
+        .unwrap();
+        assert!(f.load_err().contains("members"));
+    }
+
+    #[test]
+    fn missing_core_static_asset_is_rejected() {
+        for asset in ["css/site.css", "img/og.png"] {
+            let f = Fixture::new();
+            fs::remove_file(f.statics().join(asset)).unwrap();
+            let err = f.load_err();
+            assert!(err.contains(asset), "{asset}: {err}");
+        }
+    }
+
+    #[test]
+    fn todo_placeholders_flags_working_team_name() {
+        let c = Content::load(&repo("content"), &repo("static")).unwrap();
+        let todos = c.todo_placeholders();
+        assert!(
+            todos.iter().any(|p| p == "site.toml: team_name"),
+            "{todos:?}"
+        );
     }
 }

@@ -381,6 +381,8 @@ mod tests {
             invalid_interest: e("E-invalid_interest"),
             too_many_links: e("E-too_many_links"),
             expired: e("E-expired"),
+            too_fast: e("E-too_fast"),
+            title_prefix: e("Error: "),
             rate_limited_title: e("x"),
             rate_limited_body: e("x"),
             send_failed_title: e("x"),
