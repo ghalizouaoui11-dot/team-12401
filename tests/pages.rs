@@ -12,7 +12,7 @@ use team12401::views::{FormView, MessageKind, message_page, sponsors_page};
 use team12401::{AppState, app};
 use tower::ServiceExt;
 
-const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
+const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
 
 /// What Askama makes of `s` inside HTML text or an attribute.
 fn esc(s: &str) -> String {
@@ -47,12 +47,12 @@ async fn healthz_ok() {
 #[tokio::test]
 async fn root_redirects_by_accept_language() {
     let (status, headers, _) = get_with(app(test_state()), "/", &[("accept-language", "en")]).await;
-    assert!(status == 302 || status == 303, "{status}");
+    assert_eq!(status, 302);
     assert_eq!(headers["location"], "/en/");
     assert_eq!(headers["vary"], "Accept-Language");
 
     let (status, headers, _) = get(app(test_state()), "/").await;
-    assert!(status == 302 || status == 303, "{status}");
+    assert_eq!(status, 302);
     assert_eq!(headers["location"], "/fr/");
 }
 
@@ -140,12 +140,15 @@ async fn unknown_lang_is_french_404() {
 #[tokio::test]
 async fn unknown_path_404_uses_prefix_lang() {
     let state = test_state();
-    for path in ["/en/nope", "/en/team/"] {
-        let (status, _, body) = get(app(state.clone()), path).await;
-        assert_eq!(status, 404, "{path}");
-        assert!(body.contains("<html lang=\"en\">"), "{path}");
-        assert!(body.contains(&esc(&state.content.en.errors.not_found_title)));
-    }
+    let (status, _, body) = get(app(state.clone()), "/en/nope").await;
+    assert_eq!(status, 404);
+    assert!(body.contains("<html lang=\"en\">"));
+    assert!(body.contains(&esc(&state.content.en.errors.not_found_title)));
+
+    let (status, headers, _) = get(app(state.clone()), "/en/team/").await;
+    assert_eq!(status, 308);
+    assert_eq!(headers["location"], "/en/team");
+
     let (status, _, body) = get(app(state), "/zzz").await;
     assert_eq!(status, 404);
     assert!(body.contains("<html lang=\"fr\">"));
@@ -345,7 +348,7 @@ async fn site_default_lang_drives_root_404_and_x_default() {
         .default_lang = "en".into();
 
     let (status, headers, _) = get(app(state.clone()), "/").await;
-    assert_eq!(status, 303);
+    assert_eq!(status, 302);
     assert_eq!(headers["location"], "/en/");
     let (_, headers, _) = get_with(app(state.clone()), "/", &[("accept-language", "de-DE")]).await;
     assert_eq!(headers["location"], "/en/");

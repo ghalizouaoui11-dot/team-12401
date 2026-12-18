@@ -1,7 +1,7 @@
 //! HTML page routes: root redirect, the four pages and the 404 fallback.
 
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, Uri, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Redirect, Response};
 
 use crate::lang::{Lang, negotiate};
@@ -16,19 +16,27 @@ pub fn not_found_default(state: &AppState) -> Response {
     message_page(state, state.default_lang(), MessageKind::NotFound)
 }
 
+fn found_redirect(location: &str) -> Response {
+    (
+        StatusCode::FOUND,
+        [(
+            header::LOCATION,
+            HeaderValue::from_str(location).expect("valid redirect location"),
+        )],
+    )
+        .into_response()
+}
+
 pub async fn root(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let accept = headers
         .get(header::ACCEPT_LANGUAGE)
         .and_then(|v| v.to_str().ok());
-    let mut res = Redirect::to(&format!(
+    let mut res = found_redirect(&format!(
         "/{}/",
         negotiate(accept, state.default_lang()).code()
-    ))
-    .into_response();
-    res.headers_mut().insert(
-        header::VARY,
-        axum::http::HeaderValue::from_static("Accept-Language"),
-    );
+    ));
+    res.headers_mut()
+        .insert(header::VARY, HeaderValue::from_static("Accept-Language"));
     res
 }
 
@@ -37,6 +45,25 @@ pub async fn bare_lang(State(state): State<AppState>, Path(lang): Path<String>) 
         Some(lang) => Redirect::permanent(&format!("/{}/", lang.code())).into_response(),
         None => not_found_default(&state),
     }
+}
+
+fn trailing_slash(state: &AppState, lang: &str, suffix: &str) -> Response {
+    match Lang::from_code(lang) {
+        Some(lang) => Redirect::permanent(&format!("/{}/{suffix}", lang.code())).into_response(),
+        None => not_found_default(state),
+    }
+}
+
+pub async fn team_slash(State(state): State<AppState>, Path(lang): Path<String>) -> Response {
+    trailing_slash(&state, &lang, "team")
+}
+
+pub async fn sponsors_slash(State(state): State<AppState>, Path(lang): Path<String>) -> Response {
+    trailing_slash(&state, &lang, "sponsors")
+}
+
+pub async fn thanks_slash(State(state): State<AppState>, Path(lang): Path<String>) -> Response {
+    trailing_slash(&state, &lang, "sponsors/thanks")
 }
 
 pub async fn home(State(state): State<AppState>, Path(lang): Path<String>) -> Response {
@@ -87,7 +114,7 @@ pub async fn fallback(State(state): State<AppState>, uri: Uri) -> Response {
 /// `GET` on the POST URL (for example a reload after the form expired) goes back to the form.
 pub async fn contact_get(Path(lang): Path<String>, State(state): State<AppState>) -> Response {
     match Lang::from_code(&lang) {
-        Some(lang) => Redirect::to(&format!("/{}/sponsors#contact", lang.code())).into_response(),
+        Some(lang) => found_redirect(&format!("/{}/sponsors#contact", lang.code())),
         None => not_found_default(&state),
     }
 }
@@ -164,5 +191,17 @@ mod tests {
             "/fr/",
             "unsupported falls back to default"
         );
+    }
+
+    #[tokio::test]
+    async fn root_and_contact_get_return_302_found() {
+        let res = root(State(test_state()), HeaderMap::new()).await;
+        assert_eq!(res.status(), StatusCode::FOUND);
+        assert_eq!(res.headers()[header::LOCATION], "/fr/");
+        assert_eq!(res.headers()[header::VARY], "Accept-Language");
+
+        let res = contact_get(Path("fr".into()), State(test_state())).await;
+        assert_eq!(res.status(), StatusCode::FOUND);
+        assert_eq!(res.headers()[header::LOCATION], "/fr/sponsors#contact");
     }
 }

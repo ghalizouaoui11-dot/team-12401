@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use axum::Form;
 use axum::extract::connect_info::ConnectInfo;
+use axum::extract::rejection::FormRejection;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
@@ -60,10 +61,14 @@ pub async fn submit(
     Path(lang): Path<String>,
     peer: Option<axum::Extension<ConnectInfo<SocketAddr>>>,
     headers: HeaderMap,
-    Form(form): Form<ContactForm>,
+    form: Result<Form<ContactForm>, FormRejection>,
 ) -> Response {
     let Some(lang) = Lang::from_code(&lang) else {
         return super::pages::not_found_default(&state);
+    };
+    let Form(form) = match form {
+        Ok(f) => f,
+        Err(rejection) => return rejection.into_response(),
     };
     let config = &state.config;
 
@@ -82,27 +87,29 @@ pub async fn submit(
     }
 
     // 2. Signed time token.
-    match check_token(
+    let nonce = match check_token(
         &config.form_secret,
         &form.token,
         now_unix(),
         config.min_fill_secs,
     ) {
-        TokenCheck::Ok(_) => {}
+        TokenCheck::Ok(nonce) => nonce,
         TokenCheck::Invalid => {
-            tracing::info!(%ip, reason = "invalid_token", "contact form dropped");
-            return thanks_redirect(lang);
+            tracing::info!(%ip, reason = "invalid_token", "contact form re-shown");
+            let banner = state.content.strings(lang).errors.too_fast.as_str();
+            return rerender(&state, lang, form, BTreeMap::new(), Some(banner));
         }
         TokenCheck::TooFast | TokenCheck::ClockSkew => {
-            tracing::info!(%ip, reason = "too_fast", "contact form dropped");
-            return thanks_redirect(lang);
+            tracing::info!(%ip, reason = "too_fast", "contact form re-shown");
+            let banner = state.content.strings(lang).errors.too_fast.as_str();
+            return rerender(&state, lang, form, BTreeMap::new(), Some(banner));
         }
         TokenCheck::Expired => {
             tracing::info!(%ip, reason = "expired_token", "contact form re-shown");
             let banner = state.content.strings(lang).errors.expired.as_str();
             return rerender(&state, lang, form, BTreeMap::new(), Some(banner));
         }
-    }
+    };
 
     // 3. Validation (includes lettre::Address check for Reply-To).
     let tier_ids: Vec<&str> = state
@@ -119,19 +126,33 @@ pub async fn submit(
 
     // 4. Rate limit. Only submissions that would be delivered use up allowance, so spam
     //    drops and validation errors never lock a real sender out.
-    if state.limiter.check(ip, Instant::now()).is_err() {
+    let now = Instant::now();
+    if let Err(retry_after) = state.limiter.check(ip, now) {
         tracing::info!(%ip, reason = "rate_limited", "contact form rejected");
-        return message_page(&state, lang, MessageKind::RateLimited);
+        let mut res = no_store(message_page(&state, lang, MessageKind::RateLimited));
+        if let Ok(val) = HeaderValue::from_str(&retry_after.to_string()) {
+            res.headers_mut().insert(header::RETRY_AFTER, val);
+        }
+        return res;
     }
 
-    // 5. Deliver.
+    // 5. Single-use token replay protection.
+    if !state.spent_tokens.mark_if_unused(&nonce, now) {
+        state.limiter.release(ip, now);
+        tracing::info!(%ip, reason = "replayed_token", "contact form re-shown");
+        let banner = state.content.strings(lang).errors.expired.as_str();
+        return rerender(&state, lang, form, BTreeMap::new(), Some(banner));
+    }
+
+    // 6. Deliver.
     let label = interest_label(&state, &valid, lang);
     let email = ContactEmail::build(&valid, &label, lang, config, &state.content.site);
     match state.mailer.send(email).await {
         Ok(()) => thanks_redirect(lang),
         Err(err) => {
+            state.limiter.release(ip, now);
             tracing::error!(%ip, error = %err, "contact email could not be sent");
-            message_page(&state, lang, MessageKind::SendFailed)
+            no_store(message_page(&state, lang, MessageKind::SendFailed))
         }
     }
 }

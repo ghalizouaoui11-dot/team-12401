@@ -61,7 +61,7 @@ async fn french_visitor_lands_on_french_site_and_every_nav_link_works() {
         &[("accept-language", "fr-MA,fr;q=0.9,en;q=0.5")],
     )
     .await;
-    assert_eq!(status, 303);
+    assert_eq!(status, 302);
     let home = headers["location"].to_str().unwrap().to_owned();
     assert_eq!(home, "/fr/");
 

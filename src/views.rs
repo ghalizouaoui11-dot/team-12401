@@ -18,15 +18,23 @@ use crate::state::AppState;
 /// The first 10 hex characters of the SHA-256 of `css/site.css`, used to
 /// bust browser caches when the stylesheet changes.
 pub fn asset_version(static_dir: &Path) -> String {
-    match std::fs::read(static_dir.join("css").join("site.css")) {
+    let path = static_dir.join("css").join("site.css");
+    match std::fs::read(&path) {
         Ok(bytes) => hex::encode(Sha256::digest(bytes))[..10].to_string(),
-        Err(_) => "0000000000".to_string(),
+        Err(err) => {
+            tracing::warn!(
+                path = %path.display(),
+                error = %err,
+                "could not read stylesheet for asset version; using fallback"
+            );
+            "0000000000".to_string()
+        }
     }
 }
 
-/// `base_url` without any trailing slash, so `{base}/path` never has `//`.
+/// `base_url` without surrounding whitespace or trailing slashes, so `{base}/path` never has `//`.
 pub fn trim_base(base_url: &str) -> &str {
-    base_url.trim_end_matches('/')
+    base_url.trim().trim_end_matches('/')
 }
 
 pub fn now_unix() -> u64 {
@@ -436,6 +444,7 @@ mod tests {
         assert_eq!(trim_base("https://a.ma"), "https://a.ma");
         assert_eq!(trim_base("https://a.ma/"), "https://a.ma");
         assert_eq!(trim_base("https://a.ma//"), "https://a.ma");
+        assert_eq!(trim_base("  https://a.ma/  "), "https://a.ma");
     }
 
     #[test]

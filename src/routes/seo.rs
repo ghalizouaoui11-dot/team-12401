@@ -5,14 +5,30 @@ use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 
 use crate::lang::Lang;
+use crate::routes::contact::no_store;
 use crate::state::AppState;
 use crate::views::trim_base;
 
 /// Path suffixes of the indexable pages (the thanks page is left out).
 const PAGES: [&str; 3] = ["", "team", "sponsors"];
 
-pub async fn healthz() -> &'static str {
-    "ok"
+pub async fn healthz() -> Response {
+    no_store("ok".into_response())
+}
+
+fn xml_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 fn text(content_type: &'static str, body: String) -> Response {
@@ -32,11 +48,12 @@ pub async fn robots(State(state): State<AppState>) -> Response {
 }
 
 fn loc(base: &str, lang: Lang, suffix: &str) -> String {
-    if suffix.is_empty() {
+    let raw = if suffix.is_empty() {
         format!("{base}/{}/", lang.code())
     } else {
         format!("{base}/{}/{suffix}", lang.code())
-    }
+    };
+    xml_escape(&raw)
 }
 
 pub async fn sitemap(State(state): State<AppState>) -> Response {
@@ -79,8 +96,31 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn healthz_says_ok() {
-        assert_eq!(healthz().await, "ok");
+    async fn healthz_is_no_store() {
+        let res = healthz().await.into_response();
+        assert_eq!(res.status(), axum::http::StatusCode::OK);
+        assert_eq!(
+            res.headers()
+                .get(header::CACHE_CONTROL)
+                .and_then(|v| v.to_str().ok()),
+            Some("no-store")
+        );
+        assert_eq!(body_of(res).await, "ok");
+    }
+
+    #[tokio::test]
+    async fn sitemap_xml_escapes_special_chars() {
+        let mut state = test_state();
+        let mut config = (*state.config).clone();
+        config.base_url = "https://example.test/a&b<c>\"d'e".into();
+        state.config = std::sync::Arc::new(config);
+        let xml = body_of(sitemap(State(state)).await).await;
+        assert!(
+            xml.contains("https://example.test/a&amp;b&lt;c&gt;&quot;d&apos;e/fr/"),
+            "{xml}"
+        );
+        assert!(!xml.contains("a&b"), "{xml}");
+        assert!(!xml.contains("<c>"), "{xml}");
     }
 
     #[tokio::test]
