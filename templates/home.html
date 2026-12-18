@@ -1,28 +1,40 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hero">
+<div class="hero-backdrop" aria-hidden="true"></div>
 <div class="wrap hero-inner">
-<p class="kicker">{{ page.t.home.hero_kicker }}</p>
+<p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>{{ page.t.home.hero_kicker }}</p>
 <h1>{{ page.t.home.hero_title }}</h1>
 <p class="lead">{{ page.t.home.hero_subtitle }}</p>
-<p class="actions"><a class="button button-accent" href="{{ page.sponsors_url() }}">{{ page.t.home.sponsor_cta_button }}</a></p>
+<p class="actions hero-actions">
+<a class="button button-accent" href="{{ page.sponsors_url() }}">{{ page.t.home.sponsor_cta_button }}</a>
+<a class="button button-dark-ghost" href="{{ page.team_url() }}">{{ page.t.home.hero_secondary_button }}</a>
+</p>
+<dl class="hero-stats">
+{% for stat in page.t.home.hero_stats %}
+<div class="hero-stat">
+<dt>{{ stat.label }}</dt>
+<dd>{{ stat.value }}</dd>
+</div>
+{% endfor %}
+</dl>
 </div>
 </section>
 <section class="highlights wrap">
-<ul class="highlight-list">
+<ol class="highlight-list">
 {% for h in page.t.home.highlights %}
-<li class="highlight">
+<li class="highlight reveal">
 <h2>{{ h.title }}</h2>
 <p>{{ h.body }}</p>
 </li>
 {% endfor %}
-</ul>
+</ol>
 </section>
-<section class="about-frc wrap split">
+<section class="about-frc wrap split reveal">
 <h2>{{ page.t.home.what_is_frc_title }}</h2>
 <p>{{ page.t.home.what_is_frc_body }}</p>
 </section>
-<section class="cta cta-sponsor">
+<section class="cta cta-sponsor reveal">
 <div class="wrap split">
 <h2>{{ page.t.home.sponsor_cta_title }}</h2>
 <div>
@@ -31,7 +43,7 @@
 </div>
 </div>
 </section>
-<section class="cta cta-instagram wrap split">
+<section class="cta cta-instagram wrap split reveal">
 <h2>{{ page.t.home.instagram_cta_title }}</h2>
 <div>
 <p>{{ page.t.home.instagram_cta_body }}</p>

@@ -6,11 +6,11 @@ Anything written as `[TODO: ...]` (or `[TODO : ...]` in French) is a placeholder
 
 ## site.toml: team-wide facts
 
-Team number, team name, country names, the Instagram link and handle, the contact email shown on the site, and the default language (`fr` or `en`). The default language is used when a visitor's browser language is neither French nor English, for the 404 page of an unknown address, and as the `x-default` language for search engines. The Instagram link must start with `https://`.
+Team number, team name (`Placeholder`), city/country names, school affiliation (`Casablanca American School`), the Instagram link and handle, the contact email shown on the site, and the default language (`fr` or `en`). The default language is used when a visitor's browser language is neither French nor English, for the 404 page of an unknown address, and as the `x-default` language for search engines. The Instagram link must start with `https://`.
 
 ## en.toml and fr.toml: all the text
 
-Every sentence on the site, in English and in French. Both files must contain exactly the same keys, and no text may be empty. The `[[home.highlights]]` blocks must be exactly three. Edit the text between the quotes only, and keep the keys on the left unchanged.
+Every sentence on the site, in English and in French. Both files must contain exactly the same keys, and no text may be empty. The `[[home.highlights]]` blocks must be exactly three, and `[[home.hero_stats]]` must be exactly four. Edit the text between the quotes only, and keep the keys on the left unchanged.
 
 ## team.toml: members and mentors
 

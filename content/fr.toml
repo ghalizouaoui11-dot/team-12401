@@ -1,12 +1,12 @@
 [meta]
-home_title = "Équipe 12401 | FIRST Robotics Competition, Maroc"
-home_description = "L'équipe 12401 est une équipe marocaine de la FIRST Robotics Competition, l'une des 10 premières équipes FRC d'Afrique."
-team_title = "Notre équipe | Équipe 12401"
-team_description = "Découvrez les membres de l'équipe 12401, l'une des 10 premières équipes FRC d'Afrique."
-sponsors_title = "Devenir partenaire | Équipe 12401"
-sponsors_description = "Soutenez l'équipe 12401, l'une des premières équipes FRC d'Afrique. Découvrez nos formules de partenariat, téléchargez notre brochure et contactez-nous."
-thanks_title = "Message envoyé | Équipe 12401"
-og_image_alt = "L'équipe 12401, équipe marocaine de la FIRST Robotics Competition"
+home_title = "Équipe 12401 Placeholder | FIRST Robotics Competition · Casablanca, Maroc"
+home_description = "L'équipe 12401 Placeholder est une équipe marocaine indépendante et autofinancée de la FIRST Robotics Competition à Casablanca, affiliée à la Casablanca American School et parmi les 10 premières équipes FRC d'Afrique."
+team_title = "Notre équipe | Équipe 12401 Placeholder"
+team_description = "Découvrez les élèves ingénieurs et mentors de l'équipe 12401 Placeholder à Casablanca, affiliée à la Casablanca American School et pionnière de la FRC en Afrique."
+sponsors_title = "Devenir partenaire | Équipe 12401 Placeholder"
+sponsors_description = "Soutenez l'équipe 12401 Placeholder, équipe FRC marocaine indépendante et autofinancée affiliée à la Casablanca American School. Découvrez nos formules, téléchargez notre dossier et contactez-nous."
+thanks_title = "Message envoyé | Équipe 12401 Placeholder"
+og_image_alt = "Équipe 12401 Placeholder, équipe marocaine de la FIRST Robotics Competition à Casablanca"
 new_tab_hint = "ouvre dans un nouvel onglet"
 
 [nav]
@@ -18,33 +18,50 @@ skip_to_content = "Aller au contenu"
 menu = "Menu"
 
 [home]
-hero_kicker = "Équipe 12401 · Maroc"
+hero_kicker = "Équipe FRC 12401 · Casablanca, Maroc · Affiliée à Casablanca American School"
 hero_title = "L'une des 10 premières équipes FRC d'Afrique"
-hero_subtitle = "[TODO : une phrase présentant l'équipe et sa mission.]"
+hero_subtitle = "L'équipe 12401 Placeholder est une équipe de robotique indépendante, pilotée par des lycéens et entièrement autofinancée à Casablanca, affiliée à la Casablanca American School — concevant des robots de compétition de niveau industriel pour représenter le Maroc sur la scène internationale FIRST®."
+hero_secondary_button = "Découvrir l'équipe"
 what_is_frc_title = "Qu'est-ce que la FRC ?"
-what_is_frc_body = "La FIRST Robotics Competition est une compétition internationale de robotique pour lycéens. Chaque équipe conçoit, construit et programme un robot, puis s'affronte avec lui, en alliance, face à des équipes du monde entier."
+what_is_frc_body = "La FIRST Robotics Competition est la compétition internationale de référence en ingénierie robotique pour lycéens. Soumise à de véritables contraintes industrielles, chaque équipe lève ses propres fonds, conçoit, usine, câble et programme un robot grandeur nature, puis concourt en alliances à l'international."
 sponsor_cta_title = "Soutenez l'équipe 12401"
-sponsor_cta_body = "Découvrez ce qu'offre chaque formule de partenariat et contactez l'équipe."
+sponsor_cta_body = "Chaque pièce, outil et inscription est financé grâce à nos propres partenaires. Découvrez nos formules de mécénat, notre visibilité de marque et l'impact direct de votre soutien sur la relève d'ingénieurs au Maroc."
 sponsor_cta_button = "Devenir partenaire"
-instagram_cta_title = "Suivez l'aventure"
-instagram_cta_body = "Suivez l'équipe 12401 sur Instagram pour les dernières nouvelles."
+instagram_cta_title = "Suivez la saison"
+instagram_cta_body = "Entrez dans notre atelier à Casablanca : modélisation CAO, usinage, essais du robot et coulisses de la compétition internationale sur Instagram."
 instagram_cta_button = "Voir notre Instagram"
 
-[[home.highlights]]
-title = "[TODO : titre du point fort 1]"
-body = "[TODO : une ou deux phrases sur ce point fort]"
+[[home.hero_stats]]
+value = "12401"
+label = "Équipe officielle FIRST®"
+
+[[home.hero_stats]]
+value = "Top 10"
+label = "Premières équipes FRC d'Afrique"
+
+[[home.hero_stats]]
+value = "100 %"
+label = "Indépendante & autofinancée"
+
+[[home.hero_stats]]
+value = "CAS"
+label = "Affiliée à Casablanca American School"
 
 [[home.highlights]]
-title = "[TODO : titre du point fort 2]"
-body = "[TODO : une ou deux phrases sur ce point fort]"
+title = "Pionniers de la FRC en Afrique"
+body = "Parmi les 10 premières équipes FIRST Robotics Competition du continent africain, faisant rayonner Casablanca et l'ingénierie marocaine sur la scène internationale."
 
 [[home.highlights]]
-title = "[TODO : titre du point fort 3]"
-body = "[TODO : une ou deux phrases sur ce point fort]"
+title = "Indépendante & autofinancée"
+body = "Gérée comme une jeune entreprise d'ingénierie : nos élèves lèvent 100 % de leur budget, négocient leurs partenariats et pilotent la fabrication ainsi que la logistique."
+
+[[home.highlights]]
+title = "Affiliée à Casablanca American School"
+body = "Fièrement affiliée à la Casablanca American School tout en opérant de manière autonome avec ses propres sponsors, partenaires et ambitions pour la robotique au Maroc."
 
 [team]
 story_title = "Notre histoire"
-story_body = "[TODO : raconter l'histoire de l'équipe : sa naissance, ses motivations, ce qui la porte. L'équipe 12401 est l'une des 10 premières équipes FRC d'Afrique.]"
+story_body = "Fondée à Casablanca et affiliée à la Casablanca American School, l'équipe 12401 Placeholder fonctionne comme une équipe d'ingénierie robotique indépendante et autofinancée. De la levée de fonds jusqu'à l'usinage et la programmation de robots de niveau industriel, nos élèves portent fièrement les couleurs du Maroc parmi les 10 premières équipes FRC d'Afrique."
 members_title = "Les membres"
 mentors_title = "Les mentors"
 robot_title = "Le robot"
@@ -53,16 +70,16 @@ achievements_title = "Nos réalisations"
 achievements = ["[TODO : réalisation 1]", "[TODO : réalisation 2]"]
 
 [sponsors]
-why_title = "Pourquoi nous soutenir ?"
-why_body = "[TODO : expliquer l'impact d'un partenariat : élèves formés, visibilité pour le partenaire et ce que financent les fonds. L'équipe 12401 est l'une des 10 premières équipes FRC d'Afrique.]"
+why_title = "Pourquoi soutenir l'équipe 12401 ?"
+why_body = "Équipe indépendante et autofinancée affiliée à la Casablanca American School, nous comptons sur des entreprises engagées pour financer nos pièces, notre usinage, l'électronique et nos déplacements internationaux. Soutenir l'équipe 12401 Placeholder associe votre marque à notre robot, notre stand et nos tenues, tout en investissant dans la prochaine génération d'ingénieurs marocains."
 tiers_title = "Nos formules de partenariat"
 current_title = "Nos partenaires"
-no_sponsors_yet = "Nos premiers partenaires apparaîtront ici. Votre organisation pourrait être l'une des premières."
-brochure_title = "Brochure de partenariat"
-brochure_body = "Téléchargez notre brochure pour la partager avec vos décideurs."
+no_sponsors_yet = "Nos premiers partenaires fondateurs apparaîtront ici. Associez votre organisation à l'une des 10 premières équipes FRC d'Afrique."
+brochure_title = "Dossier de partenariat officiel"
+brochure_body = "Téléchargez notre dossier complet de partenariat pour le partager avec votre direction et vos équipes RSE."
 brochure_button = "Télécharger la brochure (PDF)"
 form_title = "Contactez-nous"
-form_intro = "Présentez-nous votre organisation et la manière dont vous souhaitez soutenir l'équipe. Nous vous répondrons par e-mail."
+form_intro = "Présentez-nous votre organisation et la manière dont vous souhaitez accompagner l'équipe 12401 Placeholder. Notre équipe vous répondra rapidement par e-mail."
 
 [form]
 name = "Votre nom"
@@ -104,6 +121,7 @@ body = "Votre message a bien été envoyé. Nous vous répondrons par e-mail tr�
 back = "Retour à la page des partenaires"
 
 [footer]
+affiliation = "Équipe FRC indépendante, pilotée par des élèves et autofinancée · Affiliée à la Casablanca American School"
 instagram = "Instagram"
 contact = "Contact"
 first_attribution = "FIRST® et FIRST® Robotics Competition sont des marques déposées de FIRST (For Inspiration and Recognition of Science and Technology). Ce site n'est pas affilié à FIRST."
