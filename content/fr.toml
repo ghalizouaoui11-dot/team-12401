@@ -22,6 +22,7 @@ hero_kicker = "Équipe FRC 12401 · Casablanca, Maroc · Affiliée à Casablanca
 hero_title = "L'une des 10 premières équipes FRC d'Afrique"
 hero_subtitle = "L'équipe 12401 Placeholder est une équipe de robotique indépendante, pilotée par des lycéens et entièrement autofinancée à Casablanca, affiliée à la Casablanca American School — concevant des robots de compétition de niveau industriel pour représenter le Maroc sur la scène internationale FIRST®."
 hero_secondary_button = "Découvrir l'équipe"
+robot_stage_label = "Illustration CAO animée du robot de compétition FRC de l'équipe 12401 Placeholder s'assemblant puis se décomposant en sous-systèmes"
 what_is_frc_title = "Qu'est-ce que la FRC ?"
 what_is_frc_body = "La FIRST Robotics Competition est la compétition internationale de référence en ingénierie robotique pour lycéens. Soumise à de véritables contraintes industrielles, chaque équipe lève ses propres fonds, conçoit, usine, câble et programme un robot grandeur nature, puis concourt en alliances à l'international."
 sponsor_cta_title = "Soutenez l'équipe 12401"

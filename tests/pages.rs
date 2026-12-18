@@ -676,5 +676,16 @@ async fn home_and_footer_show_cas_affiliation_and_hero_stats() {
             body.contains("class=\"hero-backdrop\""),
             "{path}: expected animated zellige hero backdrop"
         );
+        for cls in [
+            "class=\"frc-robot\"",
+            "bot-chassis",
+            "bot-bumpers",
+            "bot-elevator",
+            "bot-arm",
+            "bot-intake",
+            "bot-callouts",
+        ] {
+            assert!(body.contains(cls), "{path}: expected robot SVG part {cls}");
+        }
     }
 }

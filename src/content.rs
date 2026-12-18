@@ -218,6 +218,7 @@ pub struct HomeStrings {
     pub hero_title: String,
     pub hero_subtitle: String,
     pub hero_secondary_button: String,
+    pub robot_stage_label: String,
     pub hero_stats: Vec<HeroStat>,
     pub what_is_frc_title: String,
     pub what_is_frc_body: String,
