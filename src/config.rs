@@ -11,7 +11,7 @@ pub enum MailMode {
     Log,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct SmtpSettings {
     pub host: String,
     pub port: u16,
@@ -19,7 +19,18 @@ pub struct SmtpSettings {
     pub pass: String,
 }
 
-#[derive(Debug, Clone)]
+impl std::fmt::Debug for SmtpSettings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SmtpSettings")
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("user", &self.user)
+            .field("pass", &"[REDACTED]")
+            .finish()
+    }
+}
+
+#[derive(Clone)]
 pub struct Config {
     pub port: u16,
     pub base_url: String,
@@ -35,6 +46,25 @@ pub struct Config {
     pub rate_limit_per_hour: u32,
 }
 
+impl std::fmt::Debug for Config {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Config")
+            .field("port", &self.port)
+            .field("base_url", &self.base_url)
+            .field("mail_mode", &self.mail_mode)
+            .field("smtp", &self.smtp)
+            .field("contact_from", &self.contact_from)
+            .field("contact_to", &self.contact_to)
+            .field("form_secret", &"[REDACTED]")
+            .field("trust_proxy_headers", &self.trust_proxy_headers)
+            .field("content_dir", &self.content_dir)
+            .field("static_dir", &self.static_dir)
+            .field("min_fill_secs", &self.min_fill_secs)
+            .field("rate_limit_per_hour", &self.rate_limit_per_hour)
+            .finish()
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
     #[error("environment variable {0} is required")]
@@ -44,6 +74,39 @@ pub enum ConfigError {
 }
 
 const MIN_SECRET_LEN: usize = 32;
+
+fn validate_base_url(raw: &str) -> Result<String, ConfigError> {
+    if raw.bytes().any(|b| b.is_ascii_control()) {
+        return Err(ConfigError::Invalid(
+            "BASE_URL",
+            "must not contain control characters".into(),
+        ));
+    }
+    let trimmed = raw.trim();
+    let rest = trimmed
+        .strip_prefix("http://")
+        .or_else(|| trimmed.strip_prefix("https://"))
+        .ok_or_else(|| {
+            ConfigError::Invalid("BASE_URL", "must start with http:// or https://".into())
+        })?;
+    if rest.is_empty() || rest.starts_with('/') || rest.starts_with(':') {
+        return Err(ConfigError::Invalid(
+            "BASE_URL",
+            "must include a non-empty host".into(),
+        ));
+    }
+    if trimmed.bytes().any(|b| {
+        b.is_ascii_whitespace()
+            || b.is_ascii_control()
+            || matches!(b, b'?' | b'#' | b'&' | b'<' | b'>' | b'"' | b'\'')
+    }) {
+        return Err(ConfigError::Invalid(
+            "BASE_URL",
+            "contains forbidden characters".into(),
+        ));
+    }
+    Ok(trimmed.trim_end_matches('/').to_owned())
+}
 
 impl Config {
     pub fn from_env() -> Result<Config, ConfigError> {
@@ -58,20 +121,23 @@ impl Config {
         let get = |k: &str| get(k).filter(|v| !v.trim().is_empty());
 
         let port = match get("PORT") {
-            Some(v) => v
-                .trim()
-                .parse::<u16>()
-                .map_err(|e| ConfigError::Invalid("PORT", e.to_string()))?,
+            Some(v) => {
+                let p = v
+                    .trim()
+                    .parse::<u16>()
+                    .map_err(|e| ConfigError::Invalid("PORT", e.to_string()))?;
+                if p == 0 {
+                    return Err(ConfigError::Invalid(
+                        "PORT",
+                        "must be greater than 0".into(),
+                    ));
+                }
+                p
+            }
             None => 8080,
         };
         let base_url = match get("BASE_URL") {
-            Some(u) if release && !(u.starts_with("http://") || u.starts_with("https://")) => {
-                return Err(ConfigError::Invalid(
-                    "BASE_URL",
-                    "must start with http:// or https://".into(),
-                ));
-            }
-            Some(u) => u,
+            Some(u) => validate_base_url(&u)?,
             None if release => return Err(ConfigError::Missing("BASE_URL")),
             None => format!("http://localhost:{port}"),
         };
@@ -97,21 +163,41 @@ impl Config {
 
         let (smtp, contact_from, contact_to) = match mail_mode {
             MailMode::Smtp => {
-                let host = get("SMTP_HOST").ok_or(ConfigError::Missing("SMTP_HOST"))?;
+                let host = get("SMTP_HOST")
+                    .ok_or(ConfigError::Missing("SMTP_HOST"))?
+                    .trim()
+                    .to_owned();
                 let port = match get("SMTP_PORT") {
-                    Some(v) => v
-                        .trim()
-                        .parse::<u16>()
-                        .map_err(|e| ConfigError::Invalid("SMTP_PORT", e.to_string()))?,
+                    Some(v) => {
+                        let p = v
+                            .trim()
+                            .parse::<u16>()
+                            .map_err(|e| ConfigError::Invalid("SMTP_PORT", e.to_string()))?;
+                        if p == 0 {
+                            return Err(ConfigError::Invalid(
+                                "SMTP_PORT",
+                                "must be greater than 0".into(),
+                            ));
+                        }
+                        p
+                    }
                     None => 587,
                 };
-                let user = get("SMTP_USER").ok_or(ConfigError::Missing("SMTP_USER"))?;
+                let user = get("SMTP_USER")
+                    .ok_or(ConfigError::Missing("SMTP_USER"))?
+                    .trim()
+                    .to_owned();
                 let pass = get("SMTP_PASS").ok_or(ConfigError::Missing("SMTP_PASS"))?;
-                let from = get("CONTACT_FROM").ok_or(ConfigError::Missing("CONTACT_FROM"))?;
-                let to = get("CONTACT_TO").ok_or(ConfigError::Missing("CONTACT_TO"))?;
+                let from = get("CONTACT_FROM")
+                    .ok_or(ConfigError::Missing("CONTACT_FROM"))?
+                    .trim()
+                    .to_owned();
+                let to = get("CONTACT_TO")
+                    .ok_or(ConfigError::Missing("CONTACT_TO"))?
+                    .trim()
+                    .to_owned();
                 for (name, value) in [("CONTACT_FROM", &from), ("CONTACT_TO", &to)] {
                     value
-                        .trim()
                         .parse::<lettre::message::Mailbox>()
                         .map_err(|e| ConfigError::Invalid(name, e.to_string()))?;
                 }
@@ -128,13 +214,23 @@ impl Config {
             }
             MailMode::Log => (
                 None,
-                get("CONTACT_FROM").unwrap_or_else(|| "team12401@localhost".into()),
-                get("CONTACT_TO").unwrap_or_else(|| "team12401@localhost".into()),
+                get("CONTACT_FROM")
+                    .map(|v| v.trim().to_owned())
+                    .unwrap_or_else(|| "team12401@localhost".into()),
+                get("CONTACT_TO")
+                    .map(|v| v.trim().to_owned())
+                    .unwrap_or_else(|| "team12401@localhost".into()),
             ),
         };
 
         let form_secret = match get("FORM_SECRET") {
-            Some(s) if release && s.len() < MIN_SECRET_LEN => {
+            Some(s) if release && s.trim() != s => {
+                return Err(ConfigError::Invalid(
+                    "FORM_SECRET",
+                    "must not have leading or trailing whitespace".into(),
+                ));
+            }
+            Some(s) if release && s.trim().chars().count() < MIN_SECRET_LEN => {
                 return Err(ConfigError::Invalid(
                     "FORM_SECRET",
                     format!("must be at least {MIN_SECRET_LEN} characters"),
@@ -150,9 +246,19 @@ impl Config {
             }
         };
 
-        let trust_proxy_headers = get("TRUST_PROXY_HEADERS")
-            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "true" | "1" | "yes"))
-            .unwrap_or(false);
+        let trust_proxy_headers = match get("TRUST_PROXY_HEADERS") {
+            Some(v) => match v.trim().to_ascii_lowercase().as_str() {
+                "true" | "1" | "yes" => true,
+                "false" | "0" | "no" => false,
+                other => {
+                    return Err(ConfigError::Invalid(
+                        "TRUST_PROXY_HEADERS",
+                        format!("expected true/false/1/0/yes/no, got `{other}`"),
+                    ));
+                }
+            },
+            None => false,
+        };
 
         Ok(Config {
             port,
@@ -164,9 +270,11 @@ impl Config {
             form_secret,
             trust_proxy_headers,
             content_dir: get("CONTENT_DIR")
+                .map(|v| v.trim().to_owned())
                 .unwrap_or_else(|| "./content".into())
                 .into(),
             static_dir: get("STATIC_DIR")
+                .map(|v| v.trim().to_owned())
                 .unwrap_or_else(|| "./static".into())
                 .into(),
             min_fill_secs: 3,
@@ -368,5 +476,115 @@ mod tests {
                 .unwrap()
                 .trust_proxy_headers
         );
+    }
+
+    #[test]
+    fn debug_redacts_secrets() {
+        let smtp_pass = "super-secret-smtp-pass";
+        let form_secret = "super-secret-hmac-key-0123456789abcd";
+        let env = with(
+            with(smtp_env(), "SMTP_PASS", smtp_pass),
+            "FORM_SECRET",
+            form_secret,
+        );
+        let c = Config::from_lookup(lookup(&env), true).unwrap();
+        let dbg = format!("{c:?}");
+        assert!(!dbg.contains(smtp_pass), "SMTP_PASS leaked in Debug: {dbg}");
+        assert!(
+            !dbg.contains(form_secret),
+            "FORM_SECRET leaked in Debug: {dbg}"
+        );
+        assert_eq!(
+            dbg.matches("[REDACTED]").count(),
+            2,
+            "expected both secrets redacted in: {dbg}"
+        );
+    }
+
+    #[test]
+    fn trims_env_values_and_rejects_bad_base_url_ports_and_trust_proxy() {
+        let env = vec![
+            ("BASE_URL", "  https://team12401.example.ma/  "),
+            ("FORM_SECRET", SECRET),
+            ("SMTP_HOST", "  smtp.example.ma  "),
+            ("SMTP_USER", "  user@example.ma  "),
+            ("SMTP_PASS", "pass"),
+            ("CONTACT_FROM", "  site@example.ma  "),
+            ("CONTACT_TO", "  team@example.ma  "),
+            ("CONTENT_DIR", "  ./my-content  "),
+            ("STATIC_DIR", "  ./my-static  "),
+        ];
+        let c = Config::from_lookup(lookup(&env), true).unwrap();
+        assert_eq!(c.base_url, "https://team12401.example.ma");
+        let smtp = c.smtp.unwrap();
+        assert_eq!(smtp.host, "smtp.example.ma");
+        assert_eq!(smtp.user, "user@example.ma");
+        assert_eq!(c.contact_from, "site@example.ma");
+        assert_eq!(c.contact_to, "team@example.ma");
+        assert_eq!(c.content_dir, PathBuf::from("./my-content"));
+        assert_eq!(c.static_dir, PathBuf::from("./my-static"));
+
+        for bad_url in [
+            "https://",
+            "https://a.ma?x=1&y=2",
+            "https://a.ma\r\n",
+            "https://a.ma/foo bar",
+        ] {
+            for release in [false, true] {
+                let env = with(smtp_env(), "BASE_URL", bad_url);
+                let err = Config::from_lookup(lookup(&env), release)
+                    .unwrap_err()
+                    .to_string();
+                assert!(
+                    err.contains("BASE_URL"),
+                    "expected BASE_URL error for {bad_url:?} (release={release}), got: {err}"
+                );
+            }
+        }
+
+        let env = [("PORT", "0")];
+        let err = Config::from_lookup(lookup(&env), false)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("PORT"), "{err}");
+
+        let env = with(smtp_env(), "SMTP_PORT", "0");
+        let err = Config::from_lookup(lookup(&env), true)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("SMTP_PORT"), "{err}");
+
+        for bad_proxy in ["on", "ture"] {
+            let env = [("TRUST_PROXY_HEADERS", bad_proxy)];
+            let err = Config::from_lookup(lookup(&env), false)
+                .unwrap_err()
+                .to_string();
+            assert!(
+                err.contains("TRUST_PROXY_HEADERS"),
+                "expected TRUST_PROXY_HEADERS error for {bad_proxy:?}, got: {err}"
+            );
+        }
+        for good_false in ["false", "0", "no"] {
+            let env = [("TRUST_PROXY_HEADERS", good_false)];
+            assert!(
+                !Config::from_lookup(lookup(&env), false)
+                    .unwrap()
+                    .trust_proxy_headers
+            );
+        }
+
+        let spaces_secret = format!("{}a", " ".repeat(32));
+        let env = with(smtp_env(), "FORM_SECRET", &spaces_secret);
+        let err = Config::from_lookup(lookup(&env), true)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("FORM_SECRET"), "{err}");
+
+        let padded_secret = format!(" {SECRET} ");
+        let env = with(smtp_env(), "FORM_SECRET", &padded_secret);
+        let err = Config::from_lookup(lookup(&env), true)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("FORM_SECRET"), "{err}");
     }
 }

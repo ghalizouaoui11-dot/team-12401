@@ -610,12 +610,20 @@ mod tests {
     fn highlights_must_be_exactly_three() {
         let f = Fixture::new();
         let text = fs::read_to_string(f.content().join("en.toml")).unwrap();
-        let idx = text.rfind("[[home.highlights]]").unwrap();
-        let end = text[idx..]
-            .find("\n\n")
-            .map(|n| idx + n)
-            .unwrap_or(text.len());
-        let cut = format!("{}{}", &text[..idx], &text[end..]);
+        let lines: Vec<&str> = text.lines().collect();
+        let start = lines
+            .iter()
+            .rposition(|line| line.trim() == "[[home.highlights]]")
+            .unwrap();
+        let end = lines[start..]
+            .iter()
+            .position(|line| line.trim().is_empty())
+            .map(|n| start + n)
+            .unwrap_or(lines.len());
+        let mut kept = Vec::with_capacity(lines.len());
+        kept.extend_from_slice(&lines[..start]);
+        kept.extend_from_slice(&lines[end..]);
+        let cut = format!("{}\n", kept.join("\n"));
         fs::write(f.content().join("en.toml"), cut).unwrap();
         assert!(f.load_err().contains("highlights"));
     }

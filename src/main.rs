@@ -73,15 +73,19 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    tracing::info!("listening on {addr}");
+    let bound = listener.local_addr().unwrap_or(addr);
+    tracing::info!("listening on {bound}");
 
-    axum::serve(
+    if let Err(e) = axum::serve(
         listener,
         app(state).into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(shutdown_signal())
     .await
-    .expect("server error");
+    {
+        tracing::error!("server error: {e}");
+        std::process::exit(1);
+    }
 }
 
 /// Resolves on Ctrl-C, or on SIGTERM (what `docker stop` sends) on Unix.

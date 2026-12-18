@@ -126,10 +126,21 @@ pub struct SmtpMailer {
 
 impl SmtpMailer {
     pub fn new(s: &SmtpSettings) -> Result<SmtpMailer, MailError> {
+        let host = s.host.trim();
+        if host.is_empty()
+            || host
+                .bytes()
+                .any(|b| b.is_ascii_whitespace() || b.is_ascii_control())
+        {
+            return Err(MailError::Transport(format!(
+                "invalid SMTP host `{}`",
+                s.host
+            )));
+        }
         let builder = if s.port == 465 {
-            AsyncSmtpTransport::<Tokio1Executor>::relay(&s.host)
+            AsyncSmtpTransport::<Tokio1Executor>::relay(host)
         } else {
-            AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&s.host)
+            AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(host)
         }
         .map_err(|e| MailError::Transport(e.to_string()))?;
         let transport = builder
@@ -145,9 +156,9 @@ impl SmtpMailer {
 impl Mailer for SmtpMailer {
     async fn send(&self, email: ContactEmail) -> Result<(), MailError> {
         let message = email.to_message()?;
-        self.transport
-            .send(message)
+        tokio::time::timeout(Duration::from_secs(20), self.transport.send(message))
             .await
+            .map_err(|_| MailError::Transport("smtp send timed out".into()))?
             .map(|_| ())
             .map_err(|e| MailError::Transport(e.to_string()))
     }
@@ -276,5 +287,28 @@ mod tests {
         assert!(e.to_message().is_ok());
         e.reply_to = "a<b@c.ma".into();
         assert!(matches!(e.to_message(), Err(MailError::Address(_))));
+    }
+
+    #[test]
+    fn smtp_mailer_builds_for_port_587_and_465_and_rejects_bad_host() {
+        for port in [587, 465] {
+            let s = SmtpSettings {
+                host: "smtp.example.com".into(),
+                port,
+                user: "user".into(),
+                pass: "pass".into(),
+            };
+            assert!(
+                SmtpMailer::new(&s).is_ok(),
+                "expected SmtpMailer::new to succeed for port {port}"
+            );
+        }
+        let bad = SmtpSettings {
+            host: "bad host name".into(),
+            port: 587,
+            user: "user".into(),
+            pass: "pass".into(),
+        };
+        assert!(SmtpMailer::new(&bad).is_err());
     }
 }

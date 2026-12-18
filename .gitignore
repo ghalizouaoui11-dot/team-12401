@@ -10,6 +10,7 @@
 # Editors / OS
 .vscode/
 .idea/
+.superpowers/
 *.swp
 .DS_Store
 Thumbs.db
