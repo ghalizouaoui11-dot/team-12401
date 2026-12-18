@@ -693,55 +693,151 @@ a:hover {
 }
 
 /* ---------------------------------------------------------------------------
- * FRC Robot Intro Animation Stage: clean frameless floating CAD showcase.
+ * FRC Robot Technical CAD Drawing: orthographic linework that builds from
+ * exploded subsystems, holds cleanly, then breaks down into an exploded CAD
+ * sheet with orthographic dimension callouts.
  * ------------------------------------------------------------------------ */
 .hero-stage {
   position: relative;
-  padding: var(--space-3) 0;
+  padding: var(--space-2) 0;
 }
 
 .frc-robot {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  max-inline-size: 28rem;
+  max-inline-size: 31rem;
   margin-inline: auto;
   overflow: visible;
 }
 
-.bot-shadow {
-  fill: rgb(0 0 0 / 0.42);
-  transform-box: fill-box;
-  transform-origin: center;
+.cad-datum {
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 1;
+}
+
+.cad-tick {
+  stroke: rgb(255 255 255 / 0.35);
+  stroke-width: 1;
+}
+
+.cad-main {
+  fill: rgb(11 15 22 / 0.72);
+  stroke: #eef2f7;
+  stroke-width: 1.45;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cad-thin {
+  fill: rgb(11 15 22 / 0.65);
+  stroke: #94a3b8;
+  stroke-width: 1.05;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cad-detail {
+  fill: none;
+  stroke: rgb(148 163 184 / 0.55);
+  stroke-width: 0.85;
+  stroke-linecap: round;
+}
+
+.cad-pocket {
+  fill: rgb(255 255 255 / 0.03);
+  stroke: rgb(148 163 184 / 0.5);
+  stroke-width: 0.85;
+}
+
+.cad-rivet {
+  fill: #94a3b8;
+}
+
+.cad-wheel-outer {
+  fill: #0b0f16;
+  stroke: #eef2f7;
+  stroke-width: 1.75;
+}
+
+.cad-accent {
+  fill: #0b0f16;
+  stroke: var(--color-accent);
+  stroke-width: 1.35;
+}
+
+.cad-accent-thin {
+  fill: none;
+  stroke: rgb(229 169 60 / 0.75);
+  stroke-width: 1;
+}
+
+.cad-emerald {
+  fill: rgb(37 211 128 / 0.08);
+  stroke: var(--color-emerald-bright);
+  stroke-width: 1.2;
+}
+
+.cad-emerald-dot {
+  fill: var(--color-emerald-bright);
+}
+
+.cad-bumper {
+  fill: url(#bumper-hatch);
+  stroke: #e03e45;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+}
+
+.cad-bumper-trim {
+  stroke: rgb(229 169 60 / 0.65);
+  stroke-width: 0.9;
 }
 
 .bumper-text {
   fill: #ffffff;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 24px;
-  letter-spacing: 0.14em;
+  font-size: 21px;
+  letter-spacing: 0.18em;
 }
 
-.cad-line {
+.cad-ext {
+  stroke: rgb(229 169 60 / 0.35);
+  stroke-width: 0.8;
+}
+
+.cad-dim {
+  stroke: rgb(229 169 60 / 0.75);
+  stroke-width: 0.95;
+}
+
+.cad-guide {
+  stroke: rgb(255 255 255 / 0.14);
+  stroke-width: 0.85;
+  stroke-dasharray: 6 4;
+}
+
+.cad-leader {
   fill: none;
-  stroke: rgb(37 211 128 / 0.7);
-  stroke-width: 1.25;
-  stroke-dasharray: 4 4;
+  stroke: rgb(37 211 128 / 0.65);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
 }
 
-.cad-node {
-  fill: #e5a93c;
-  stroke: #0b0f16;
-  stroke-width: 1.5;
+.cad-dot {
+  fill: var(--color-accent);
 }
 
-.cad-node-end {
-  fill: #25d380;
+.cad-label {
+  fill: rgb(229 169 60 / 0.85);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
 }
 
-.bot-callouts,
-.bot-scan {
+.bot-callouts {
   opacity: 0;
 }
 
@@ -864,63 +960,51 @@ a:hover {
     animation: hero-rise 0.8s var(--ease-out) 0.42s both;
   }
 
-  /* 11-second seamless FRC robot build -> scan -> exploded breakdown loop */
+  /* 12-second seamless CAD orthographic assembly -> hold -> exploded breakdown loop */
   .bot-chassis {
-    animation: bot-chassis-cycle 11s var(--ease-out) infinite;
+    animation: bot-chassis-cycle 12s var(--ease-out) infinite;
   }
 
   .bot-swerve-l {
-    animation: bot-swerve-l-cycle 11s var(--ease-out) infinite;
+    animation: bot-swerve-l-cycle 12s var(--ease-out) infinite;
   }
 
   .bot-swerve-r {
-    animation: bot-swerve-r-cycle 11s var(--ease-out) infinite;
+    animation: bot-swerve-r-cycle 12s var(--ease-out) infinite;
   }
 
   .bot-core {
-    animation: bot-core-cycle 11s var(--ease-out) infinite;
+    animation: bot-core-cycle 12s var(--ease-out) infinite;
   }
 
   .bot-bumpers {
-    animation: bot-bumpers-cycle 11s var(--ease-out) infinite;
+    animation: bot-bumpers-cycle 12s var(--ease-out) infinite;
   }
 
   .bot-elevator {
-    animation: bot-elevator-cycle 11s var(--ease-out) infinite;
+    animation: bot-elevator-cycle 12s var(--ease-out) infinite;
   }
 
   .bot-intake {
-    animation: bot-intake-cycle 11s var(--ease-out) infinite;
+    animation: bot-intake-cycle 12s var(--ease-out) infinite;
   }
 
   .bot-arm {
-    animation: bot-arm-cycle 11s var(--ease-out) infinite;
+    animation: bot-arm-cycle 12s var(--ease-out) infinite;
   }
 
   .bot-callouts {
-    animation: bot-callouts-cycle 11s ease-in-out infinite;
-  }
-
-  .bot-scan {
-    animation: bot-scan-cycle 11s ease-in-out infinite;
-  }
-
-  .bot-shadow {
-    animation: bot-shadow-cycle 11s ease-in-out infinite;
-  }
-
-  .bot-led {
-    animation: bot-led-pulse 1.8s ease-in-out infinite;
+    animation: bot-callouts-cycle 12s ease-in-out infinite;
   }
 
   .bot-wheel-l,
   .bot-wheel-r {
-    animation: spin-cw 4s linear infinite;
+    animation: spin-cw 7s linear infinite;
   }
 
   .bot-roller,
   .bot-flywheel {
-    animation: spin-ccw 2.2s linear infinite;
+    animation: spin-ccw 4.5s linear infinite;
   }
 
   @supports (animation-timeline: view()) {
@@ -933,75 +1017,57 @@ a:hover {
 }
 
 @keyframes bot-chassis-cycle {
-  0%, 92%, 100% { transform: translate(0, 14px); opacity: 0.92; }
-  12%, 46% { transform: translate(0, 0); opacity: 1; }
-  62%, 88% { transform: translate(0, 14px); opacity: 0.92; }
+  0%, 92%, 100% { transform: translate(0, 8px); opacity: 0.9; }
+  12%, 48% { transform: translate(0, 0); opacity: 1; }
+  62%, 88% { transform: translate(0, 8px); opacity: 0.9; }
 }
 
 @keyframes bot-swerve-l-cycle {
-  0%, 92%, 100% { transform: translate(-44px, 24px); opacity: 0.85; }
-  13%, 46% { transform: translate(0, 0); opacity: 1; }
-  62%, 88% { transform: translate(-44px, 24px); opacity: 0.85; }
+  0%, 92%, 100% { transform: translate(-34px, 12px); opacity: 0.85; }
+  14%, 48% { transform: translate(0, 0); opacity: 1; }
+  63%, 88% { transform: translate(-34px, 12px); opacity: 0.85; }
 }
 
 @keyframes bot-swerve-r-cycle {
-  0%, 92%, 100% { transform: translate(44px, 24px); opacity: 0.85; }
-  13%, 46% { transform: translate(0, 0); opacity: 1; }
-  62%, 88% { transform: translate(44px, 24px); opacity: 0.85; }
+  0%, 92%, 100% { transform: translate(34px, 12px); opacity: 0.85; }
+  14%, 48% { transform: translate(0, 0); opacity: 1; }
+  63%, 88% { transform: translate(34px, 12px); opacity: 0.85; }
 }
 
 @keyframes bot-core-cycle {
-  0%, 92%, 100% { transform: translate(0, -26px); opacity: 0.9; }
-  15%, 46% { transform: translate(0, 0); opacity: 1; }
-  63%, 88% { transform: translate(0, -26px); opacity: 0.9; }
+  0%, 92%, 100% { transform: translate(0, -24px); opacity: 0.88; }
+  16%, 48% { transform: translate(0, 0); opacity: 1; }
+  64%, 88% { transform: translate(0, -24px); opacity: 0.88; }
 }
 
 @keyframes bot-bumpers-cycle {
-  0%, 92%, 100% { transform: translate(0, 42px); opacity: 0.92; }
-  16%, 46% { transform: translate(0, 0); opacity: 1; }
-  64%, 88% { transform: translate(0, 42px); opacity: 0.92; }
+  0%, 92%, 100% { transform: translate(0, 32px); opacity: 0.9; }
+  17%, 48% { transform: translate(0, 0); opacity: 1; }
+  65%, 88% { transform: translate(0, 32px); opacity: 0.9; }
 }
 
 @keyframes bot-elevator-cycle {
-  0%, 92%, 100% { transform: translate(0, -34px); opacity: 0.88; }
-  17%, 46% { transform: translate(0, 0); opacity: 1; }
-  64%, 88% { transform: translate(0, -34px); opacity: 0.88; }
+  0%, 92%, 100% { transform: translate(0, -30px); opacity: 0.88; }
+  18%, 48% { transform: translate(0, 0); opacity: 1; }
+  65%, 88% { transform: translate(0, -30px); opacity: 0.88; }
 }
 
 @keyframes bot-intake-cycle {
-  0%, 92%, 100% { transform: translate(46px, 8px) rotate(10deg); opacity: 0.88; }
-  19%, 46% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
-  65%, 88% { transform: translate(46px, 8px) rotate(10deg); opacity: 0.88; }
+  0%, 92%, 100% { transform: translate(36px, -6px); opacity: 0.88; }
+  20%, 48% { transform: translate(0, 0); opacity: 1; }
+  66%, 88% { transform: translate(36px, -6px); opacity: 0.88; }
 }
 
 @keyframes bot-arm-cycle {
-  0%, 92%, 100% { transform: translate(-38px, -48px) rotate(-12deg); opacity: 0.88; }
-  21%, 46% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
-  66%, 88% { transform: translate(-38px, -48px) rotate(-12deg); opacity: 0.88; }
+  0%, 92%, 100% { transform: translate(-32px, -36px); opacity: 0.88; }
+  22%, 48% { transform: translate(0, 0); opacity: 1; }
+  67%, 88% { transform: translate(-32px, -36px); opacity: 0.88; }
 }
 
 @keyframes bot-callouts-cycle {
-  0%, 5%, 14%, 55% { opacity: 0; }
-  64%, 88% { opacity: 1; }
+  0%, 5%, 14%, 56% { opacity: 0; }
+  65%, 88% { opacity: 1; }
   94%, 100% { opacity: 0; }
-}
-
-@keyframes bot-scan-cycle {
-  0%, 22% { opacity: 0; transform: translateY(0); }
-  25% { opacity: 0.9; }
-  38% { opacity: 0.9; transform: translateY(255px); }
-  41%, 100% { opacity: 0; transform: translateY(255px); }
-}
-
-@keyframes bot-shadow-cycle {
-  0%, 92%, 100% { transform: scaleX(1.16); opacity: 0.45; }
-  18%, 46% { transform: scaleX(1); opacity: 0.85; }
-  64%, 88% { transform: scaleX(1.16); opacity: 0.45; }
-}
-
-@keyframes bot-led-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
 }
 
 @keyframes spin-cw {
@@ -1753,5 +1819,18 @@ a:hover {
   .site-footer a,
   .tier:last-child .price {
     color: #000000;
+  }
+
+  .cad-main,
+  .cad-thin,
+  .cad-wheel-outer,
+  .cad-bumper {
+    fill: #ffffff;
+    stroke: #000000;
+  }
+
+  .bumper-text,
+  .cad-label {
+    fill: #000000;
   }
 }
