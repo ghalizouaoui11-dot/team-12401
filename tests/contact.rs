@@ -1,11 +1,15 @@
 mod common;
 
+use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use common::{get, post_form, post_form_from, post_form_no_peer, test_state_with, valid_fields};
+use common::{
+    get, post_form, post_form_from, post_form_from_with_xff, post_form_no_peer, test_state_with,
+    token_in, valid_fields,
+};
 use team12401::mailer::RecordingMailer;
-use team12401::spam::sign_token;
+use team12401::spam::{TokenCheck, check_token, sign_token};
 use team12401::views::now_unix;
 use team12401::{AppState, app};
 
@@ -307,12 +311,6 @@ async fn expired_token_shows_banner_keeps_input() {
     assert_eq!(sent_count(&mailer), 0);
 }
 
-fn token_in(body: &str) -> String {
-    let marker = "name=\"token\" value=\"";
-    let start = body.find(marker).expect("token field") + marker.len();
-    body[start..body[start..].find('"').unwrap() + start].to_owned()
-}
-
 #[tokio::test]
 async fn corrected_resubmission_right_after_422_is_delivered() {
     let (mut state, mailer) = setup();
@@ -350,20 +348,46 @@ async fn get_on_contact_url_redirects_to_the_form() {
 
 #[tokio::test]
 async fn invalid_and_spam_posts_do_not_consume_rate_limit() {
-    let (state, mailer) = setup();
-    let good = valid_fields(&token(&state));
-    let mut spam = good.clone();
-    set(&mut spam, "extra_info", "http://spam");
-    let mut invalid = good.clone();
-    set(&mut invalid, "email", "");
-    for _ in 0..3 {
-        assert_eq!(post(&state, &spam, None).await.0, 303);
-        assert_eq!(post(&state, &invalid, None).await.0, 422);
+    let (mut state, mailer) = setup();
+    let mut config = (*state.config).clone();
+    config.min_fill_secs = 3;
+    state.config = Arc::new(config);
+    let limit = state.config.rate_limit_per_hour;
+
+    for i in 0..=limit {
+        let mut honeypot = valid_fields(&token(&state));
+        set(&mut honeypot, "extra_info", "http://spam");
+        assert_eq!(post(&state, &honeypot, None).await.0, 303, "honeypot {i}");
     }
+
+    for i in 0..=limit {
+        let mut invalid = valid_fields(&token(&state));
+        set(&mut invalid, "name", "");
+        assert_eq!(post(&state, &invalid, None).await.0, 422, "invalid {i}");
+    }
+
+    for i in 0..=limit {
+        let bad_tok = valid_fields("tampered");
+        assert_eq!(post(&state, &bad_tok, None).await.0, 422, "bad token {i}");
+    }
+
+    for i in 0..=limit {
+        let fast = valid_fields(&sign_token(&state.config.form_secret, now_unix()));
+        assert_eq!(post(&state, &fast, None).await.0, 422, "too fast {i}");
+    }
+
+    for i in 0..=limit {
+        let expired = valid_fields(&sign_token(&state.config.form_secret, now_unix() - 9_000));
+        assert_eq!(post(&state, &expired, None).await.0, 422, "expired {i}");
+    }
+
     assert_eq!(sent_count(&mailer), 0);
-    let (status, _, _) = post(&state, &good, None).await;
-    assert_eq!(status, 303);
-    assert_eq!(sent_count(&mailer), 1);
+
+    for i in 0..limit {
+        let good = valid_fields(&token(&state));
+        assert_eq!(post(&state, &good, None).await.0, 303, "valid {i}");
+    }
+    assert_eq!(sent_count(&mailer), limit as usize);
 }
 
 #[tokio::test]
@@ -414,12 +438,10 @@ async fn send_failure_shows_fallback_email() {
 #[tokio::test]
 async fn sponsors_get_includes_fresh_token() {
     let (state, _) = setup();
-    let (status, headers, body) = get(app(state), "/en/sponsors").await;
+    let (status, headers, body) = get(app(state.clone()), "/en/sponsors").await;
     assert_eq!(status, 200);
     assert_eq!(headers["cache-control"], "no-store");
-    let marker = "name=\"token\" value=\"";
-    let start = body.find(marker).expect("token field") + marker.len();
-    let value = &body[start..body[start..].find('"').unwrap() + start];
+    let value = token_in(&body);
     let parts: Vec<&str> = value.split('.').collect();
     assert_eq!(parts.len(), 3, "issued.nonce.sig");
     let (digits, nonce, hex) = (parts[0], parts[1], parts[2]);
@@ -428,6 +450,10 @@ async fn sponsors_get_includes_fresh_token() {
     assert!(nonce.chars().all(|c| c.is_ascii_hexdigit()));
     assert_eq!(hex.len(), 64);
     assert!(hex.chars().all(|c| c.is_ascii_hexdigit()));
+    assert!(matches!(
+        check_token(&state.config.form_secret, &value, now_unix(), 0),
+        TokenCheck::Ok(_)
+    ));
 }
 
 #[tokio::test]
@@ -478,4 +504,107 @@ async fn each_known_peer_address_has_its_own_rate_limit_bucket() {
         303
     );
     assert_eq!(sent_count(&mailer), 6);
+}
+
+#[tokio::test]
+async fn untrusted_proxy_ignores_spoofed_xff_headers() {
+    let (state, _) = setup();
+    assert!(!state.config.trust_proxy_headers);
+    let peer = SocketAddr::from(([198, 51, 100, 1], 40000));
+    for i in 1..=5 {
+        let fields = valid_fields(&token(&state));
+        let refs = as_refs(&fields);
+        let xff = format!("203.0.113.{i}");
+        let (status, _, _) =
+            post_form_from_with_xff(app(state.clone()), POST, &refs, peer, &xff).await;
+        assert_eq!(status, 303, "post {i}");
+    }
+    let fields = valid_fields(&token(&state));
+    let refs = as_refs(&fields);
+    let (status, _, _) =
+        post_form_from_with_xff(app(state.clone()), POST, &refs, peer, "203.0.113.99").await;
+    assert_eq!(status, 429);
+}
+
+#[tokio::test]
+async fn trusted_proxy_uses_rightmost_xff_ignoring_spoofed_left_ip() {
+    let (mut state, _) = setup();
+    let mut config = (*state.config).clone();
+    config.trust_proxy_headers = true;
+    state.config = Arc::new(config);
+
+    for i in 1..=5 {
+        let fields = valid_fields(&token(&state));
+        let xff = format!("203.0.113.{i}, 198.51.100.7");
+        let (status, _, _) = post(&state, &fields, Some(&xff)).await;
+        assert_eq!(status, 303, "post {i}");
+    }
+    let fields = valid_fields(&token(&state));
+    let (status, _, _) = post(&state, &fields, Some("203.0.113.99, 198.51.100.7")).await;
+    assert_eq!(status, 429);
+}
+
+#[tokio::test]
+async fn ipv6_same_64_shares_rate_limit_bucket() {
+    let (state, _) = setup();
+    for i in 1..=5u16 {
+        let peer = SocketAddr::new(
+            IpAddr::V6(Ipv6Addr::new(0x2001, 0xdb8, 0xabcd, 1, 0, 0, 0, i)),
+            50000 + i,
+        );
+        let fields = valid_fields(&token(&state));
+        let refs = as_refs(&fields);
+        let (status, _, _) = post_form_from(app(state.clone()), POST, &refs, peer).await;
+        assert_eq!(status, 303, "post {i}");
+    }
+    let peer = SocketAddr::new(
+        IpAddr::V6(Ipv6Addr::new(0x2001, 0xdb8, 0xabcd, 1, 0, 0, 0, 0x99)),
+        50099,
+    );
+    let fields = valid_fields(&token(&state));
+    let refs = as_refs(&fields);
+    let (status, _, _) = post_form_from(app(state.clone()), POST, &refs, peer).await;
+    assert_eq!(status, 429);
+}
+
+#[tokio::test]
+async fn french_contact_error_rate_limit_and_send_failure_flows() {
+    const FR_POST: &str = "/fr/sponsors/contact";
+    let (state, mailer) = setup();
+
+    // French 422 validation error
+    let mut invalid = valid_fields(&token(&state));
+    set(&mut invalid, "name", "");
+    let (status, headers, body) =
+        post_form(app(state.clone()), FR_POST, &as_refs(&invalid), None).await;
+    assert_eq!(status, 422);
+    assert_eq!(headers["cache-control"], "no-store");
+    assert!(body.contains("<html lang=\"fr\">"));
+    assert!(body.contains(&state.content.fr.errors.required));
+
+    // French 503 send failure (refunds rate limit)
+    mailer.fail.store(true, Ordering::SeqCst);
+    let fields = valid_fields(&token(&state));
+    let (status, headers, body) =
+        post_form(app(state.clone()), FR_POST, &as_refs(&fields), None).await;
+    assert_eq!(status, 503);
+    assert_eq!(headers["cache-control"], "no-store");
+    assert!(body.contains("<html lang=\"fr\">"));
+    assert!(body.contains(&format!("mailto:{}", state.content.site.contact_email)));
+    mailer.fail.store(false, Ordering::SeqCst);
+
+    // Exhaust hourly quota then verify French 429 rate limit
+    for i in 0..state.config.rate_limit_per_hour {
+        let fields = valid_fields(&token(&state));
+        let (status, _, _) = post_form(app(state.clone()), FR_POST, &as_refs(&fields), None).await;
+        assert_eq!(status, 303, "fr post {i}");
+    }
+    let fields = valid_fields(&token(&state));
+    let (status, headers, body) =
+        post_form(app(state.clone()), FR_POST, &as_refs(&fields), None).await;
+    assert_eq!(status, 429);
+    assert_eq!(headers["cache-control"], "no-store");
+    assert!(headers.contains_key("retry-after"));
+    assert!(body.contains("<html lang=\"fr\">"));
+    assert!(body.contains(&format!("mailto:{}", state.content.site.contact_email)));
 }

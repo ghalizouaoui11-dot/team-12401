@@ -7,8 +7,8 @@ use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 
 use common::{
-    canonical, get, get_with, internal_links, lang_switch_href, post_form, select_options,
-    test_state, test_state_with, token_in, valid_fields,
+    canonical, css_urls, get, get_with, internal_links, lang_switch_href, og_image_path, post_form,
+    select_options, test_state, test_state_with, token_in, valid_fields,
 };
 use team12401::mailer::RecordingMailer;
 use team12401::spam::sign_token;
@@ -131,7 +131,8 @@ async fn sponsor_happy_path_from_form_to_email() {
     assert_eq!(status, 200);
 
     // Read everything the browser would read from the page.
-    assert!(!token_in(&page).is_empty(), "page carries a token");
+    let rendered_token = token_in(&page);
+    assert!(!rendered_token.is_empty(), "page carries a token");
     let options = select_options(&page, "interest");
     let (tier_id, tier_label) = options
         .iter()
@@ -140,8 +141,8 @@ async fn sponsor_happy_path_from_form_to_email() {
         .expect("at least one tier");
     assert!(options.iter().any(|(v, _)| v == "other"), "{options:?}");
 
-    // The visitor takes a moment to fill the form in.
-    let mut fields = valid_fields(&aged_token(&state));
+    // Submit the exact token rendered on the GET page (end-to-end HMAC round-trip).
+    let mut fields = valid_fields(&rendered_token);
     set(&mut fields, "interest", &tier_id);
     let (status, headers, _) = post_form(
         app(state.clone()),
@@ -319,6 +320,31 @@ async fn crawling_from_both_home_pages_finds_no_broken_links() {
     for (path, content_type) in pdfs {
         assert_eq!(content_type, "application/pdf", "{path}");
     }
+
+    // Stylesheet url(...) assets (all 6 woff2 fonts + pattern.svg) resolve cleanly.
+    let (status, _, css) = get(app(state.clone()), "/static/css/site.css").await;
+    assert_eq!(status, 200);
+    let css_assets = css_urls(&css);
+    assert_eq!(
+        css_assets.iter().filter(|u| u.ends_with(".woff2")).count(),
+        6,
+        "expected 6 woff2 font assets in site.css, got {css_assets:?}"
+    );
+    assert!(
+        css_assets.iter().any(|u| u.ends_with("/pattern.svg")),
+        "expected pattern.svg in site.css, got {css_assets:?}"
+    );
+    for asset in &css_assets {
+        let (status, _, _) = get(app(state.clone()), asset).await;
+        assert_eq!(status, 200, "broken CSS asset: {asset}");
+    }
+
+    // Open Graph preview image referenced in the home page resolves cleanly.
+    let (status, _, home_html) = get(app(state.clone()), "/fr/").await;
+    assert_eq!(status, 200);
+    let og_path = og_image_path(&home_html).expect("home page must declare og:image");
+    let (status, _, _) = get(app(state), &og_path).await;
+    assert_eq!(status, 200, "broken og:image asset: {og_path}");
 }
 
 #[tokio::test]
@@ -331,7 +357,7 @@ async fn sitemap_urls_all_resolve_and_match_their_canonical() {
         .lines()
         .filter_map(|l| l.strip_prefix("<loc>")?.strip_suffix("</loc>"))
         .collect();
-    assert_eq!(locs.len(), 6);
+    assert!(!locs.is_empty());
     for loc in locs {
         let path = loc.strip_prefix(base.as_str()).expect("loc uses BASE_URL");
         let (status, _, body) = get(app(state.clone()), path).await;

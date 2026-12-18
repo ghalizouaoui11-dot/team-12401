@@ -1,13 +1,16 @@
 mod common;
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use axum::body::Body;
 use axum::http::Request;
-use common::{get, get_with, post_form, test_state};
+use common::{get, get_with, post_form, test_state, test_state_with, valid_fields};
 use http_body_util::BodyExt;
 use team12401::form::{ContactForm, Field};
 use team12401::lang::Lang;
+use team12401::mailer::RecordingMailer;
 use team12401::spam::sign_token;
 use team12401::views::{FormView, MessageKind, message_page, now_unix, sponsors_page};
 use team12401::{AppState, app};
@@ -371,6 +374,18 @@ async fn site_default_lang_drives_root_404_and_x_default() {
 
 #[tokio::test]
 async fn no_page_has_inline_script_or_style_in_either_language() {
+    fn assert_no_inline(label: &str, headers: &axum::http::HeaderMap, body: &str) {
+        assert_eq!(headers["content-security-policy"], CSP, "{label}");
+        let lower = body.to_ascii_lowercase();
+        assert!(!lower.contains("<script"), "{label}: <script>");
+        assert!(!lower.contains("<style"), "{label}: <style>");
+        assert!(!lower.contains("style="), "{label}: inline style attribute");
+        assert!(!lower.contains("javascript:"), "{label}: javascript: URL");
+        for handler in [" onclick=", " onload=", " onerror=", " onsubmit="] {
+            assert!(!lower.contains(handler), "{label}: {handler}");
+        }
+    }
+
     let state = test_state();
     let paths = [
         "/fr/",
@@ -387,19 +402,83 @@ async fn no_page_has_inline_script_or_style_in_either_language() {
     for path in paths {
         let (status, headers, body) = get(app(state.clone()), path).await;
         assert!(status == 200 || status == 404, "{path}: {status}");
-        assert_eq!(headers["content-security-policy"], CSP, "{path}");
-        let lower = body.to_ascii_lowercase();
-        assert!(!lower.contains("<script"), "{path}: <script>");
-        assert!(!lower.contains("<style"), "{path}: <style>");
-        assert!(
-            !lower.contains("style=\""),
-            "{path}: inline style attribute"
-        );
-        assert!(!lower.contains("javascript:"), "{path}: javascript: URL");
-        for handler in [" onclick=", " onload=", " onerror=", " onsubmit="] {
-            assert!(!lower.contains(handler), "{path}: {handler}");
-        }
+        assert_no_inline(path, &headers, &body);
     }
+
+    // Also verify 422, 503, and 429 responses in both languages.
+    for lang in ["fr", "en"] {
+        let mailer = Arc::new(RecordingMailer::default());
+        let state = test_state_with(mailer.clone());
+        let post_uri = format!("/{lang}/sponsors/contact");
+
+        // 422 validation error
+        let tok = sign_token(&state.config.form_secret, now_unix() - 10);
+        let mut invalid = valid_fields(&tok);
+        invalid.iter_mut().find(|(k, _)| *k == "email").unwrap().1 = String::new();
+        let refs: Vec<(&str, &str)> = invalid.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let (status, headers, body) = post_form(app(state.clone()), &post_uri, &refs, None).await;
+        assert_eq!(status, 422, "{lang} 422");
+        assert_no_inline(&format!("{lang} 422"), &headers, &body);
+
+        // 503 send failure
+        mailer.fail.store(true, Ordering::SeqCst);
+        let tok = sign_token(&state.config.form_secret, now_unix() - 10);
+        let fields = valid_fields(&tok);
+        let refs: Vec<(&str, &str)> = fields.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let (status, headers, body) = post_form(app(state.clone()), &post_uri, &refs, None).await;
+        assert_eq!(status, 503, "{lang} 503");
+        assert_no_inline(&format!("{lang} 503"), &headers, &body);
+        mailer.fail.store(false, Ordering::SeqCst);
+
+        // 429 rate limited
+        for _ in 0..state.config.rate_limit_per_hour {
+            let tok = sign_token(&state.config.form_secret, now_unix() - 10);
+            let fields = valid_fields(&tok);
+            let refs: Vec<(&str, &str)> = fields.iter().map(|(k, v)| (*k, v.as_str())).collect();
+            let (status, _, _) = post_form(app(state.clone()), &post_uri, &refs, None).await;
+            assert_eq!(status, 303);
+        }
+        let tok = sign_token(&state.config.form_secret, now_unix() - 10);
+        let fields = valid_fields(&tok);
+        let refs: Vec<(&str, &str)> = fields.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let (status, headers, body) = post_form(app(state.clone()), &post_uri, &refs, None).await;
+        assert_eq!(status, 429, "{lang} 429");
+        assert_no_inline(&format!("{lang} 429"), &headers, &body);
+    }
+}
+
+#[tokio::test]
+async fn static_path_traversal_is_blocked() {
+    let state = test_state();
+    for path in ["/static/../Cargo.toml", "/static/%2e%2e/content/site.toml"] {
+        let (status, _, body) = get(app(state.clone()), path).await;
+        assert!(
+            status == 404 || status == 400,
+            "{path}: expected 404 or 400, got {status}"
+        );
+        assert!(!body.contains("[package]"), "{path}: leaked Cargo.toml");
+        assert!(!body.contains("team_number"), "{path}: leaked site.toml");
+    }
+}
+
+#[tokio::test]
+async fn head_requests_and_gzip_compression_work() {
+    let state = test_state();
+    let res = app(state.clone())
+        .oneshot(
+            Request::builder()
+                .method("HEAD")
+                .uri("/fr/")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 200);
+
+    let (status, headers, _) = get_with(app(state), "/fr/", &[("accept-encoding", "gzip")]).await;
+    assert_eq!(status, 200);
+    assert_eq!(headers["content-encoding"], "gzip");
 }
 
 #[tokio::test]

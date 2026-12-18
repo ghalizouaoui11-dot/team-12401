@@ -109,6 +109,17 @@ pub async fn post_form_from(
     post_form_inner(app, uri, fields, None, Some(peer)).await
 }
 
+/// POST as an arbitrary client address with an explicit `X-Forwarded-For` header.
+pub async fn post_form_from_with_xff(
+    app: Router,
+    uri: &str,
+    fields: &[(&str, &str)],
+    peer: SocketAddr,
+    forwarded_for: &str,
+) -> (StatusCode, HeaderMap, String) {
+    post_form_inner(app, uri, fields, Some(forwarded_for), Some(peer)).await
+}
+
 /// Like [`post_form`] but without any `ConnectInfo`, as if the peer address were unknown.
 pub async fn post_form_no_peer(
     app: Router,
@@ -256,4 +267,42 @@ pub fn canonical(html: &str) -> String {
     let marker = "<link rel=\"canonical\" href=\"";
     let start = html.find(marker).expect("canonical link") + marker.len();
     html[start..start + html[start..].find('"').unwrap()].to_owned()
+}
+
+/// Every `/static/...` asset path referenced inside `url(...)` in a stylesheet served under
+/// `/static/css/`, stripping optional quotes, resolving `../` relative paths, and de-duplicating
+/// in document order.
+pub fn css_urls(css: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = css;
+    while let Some(i) = rest.find("url(") {
+        rest = &rest[i + 4..];
+        let Some(end) = rest.find(')') else {
+            break;
+        };
+        let raw = rest[..end].trim().trim_matches(|c| c == '"' || c == '\'');
+        rest = &rest[end + 1..];
+        let path = if let Some(rel) = raw.strip_prefix("../") {
+            format!("/static/{rel}")
+        } else if raw.starts_with("/static/") {
+            raw.to_owned()
+        } else {
+            continue;
+        };
+        let path = path.split('#').next().unwrap().to_owned();
+        if !out.contains(&path) {
+            out.push(path);
+        }
+    }
+    out
+}
+
+/// The `/static/...` path from `<meta property="og:image" content="...">`, if present.
+pub fn og_image_path(html: &str) -> Option<String> {
+    let marker = "<meta property=\"og:image\" content=\"";
+    let start = html.find(marker)? + marker.len();
+    let end = html[start..].find('"')?;
+    let content = &html[start..start + end];
+    let static_idx = content.find("/static/")?;
+    Some(content[static_idx..].to_owned())
 }
