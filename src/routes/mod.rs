@@ -124,7 +124,7 @@ mod tests {
     async fn css_and_fonts_cache_for_a_year() {
         for path in [
             "/static/css/site.css",
-            "/static/fonts/lexend-latin-400-normal.woff2",
+            "/static/fonts/plus-jakarta-sans-latin-400-normal.woff2",
         ] {
             let res = get(path).await;
             assert_eq!(res.status(), StatusCode::OK, "{path}");

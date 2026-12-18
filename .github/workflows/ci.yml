@@ -93,7 +93,7 @@ jobs:
             /fr/ /en/ /fr/team /en/sponsors \
             /robots.txt \
             /static/css/site.css \
-            /static/fonts/lexend-latin-400-normal.woff2 \
+            /static/fonts/plus-jakarta-sans-latin-400-normal.woff2 \
             /static/img/og.png \
             /static/docs/sponsorship-en.pdf; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "$base$path")

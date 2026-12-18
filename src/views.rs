@@ -193,6 +193,24 @@ impl<'a> Page<'a> {
             Lang::En => &self.site.country_en,
         }
     }
+
+    pub fn city(&self) -> &str {
+        match self.lang {
+            Lang::Fr => &self.site.city_fr,
+            Lang::En => &self.site.city_en,
+        }
+    }
+
+    pub fn school(&self) -> &str {
+        match self.lang {
+            Lang::Fr => &self.site.school_fr,
+            Lang::En => &self.site.school_en,
+        }
+    }
+
+    pub fn location(&self) -> String {
+        format!("{}, {}", self.city(), self.country())
+    }
 }
 
 /// Everything the contact form template needs.

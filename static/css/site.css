@@ -1,48 +1,56 @@
-/* Team 12401 — site stylesheet.
+/* Team 12401 Placeholder — site stylesheet.
  *
- * Direction: an FRC robot pit in Morocco. Majorelle blue (and the blue
- * alliance), saffron like the bumper stripes and safety markings, a deep
- * indigo "night" for the bold bands, and brushed-aluminium grey for the page.
- * One zellige star tile (img/pattern.svg) is the only ornament, used on the
- * home hero and the footer.
+ * Direction: Moroccan motorsport & deep-tech robotics engineering.
+ * Obsidian carbon dark bands, Atlas crimson bumpers, royal Moroccan emerald
+ * telemetry accents, championship brass gold, and warm Casablanca limestone
+ * architectural surfaces. One zellige geometric star tile (img/pattern.svg)
+ * ties heritage to precision engineering.
  *
  * Layout uses logical properties only (inline/block, start/end) so a
  * right-to-left language can be added later without rewriting the CSS.
  */
 
 /* ---------------------------------------------------------------------------
- * Theme tokens: change these to the team's real colours.
- * Every text/background pair in use has a contrast ratio of at least 4.5:1;
- * re-check with a contrast checker after changing a colour.
+ * Theme tokens: every text/background pair in use meets WCAG 2.1 AA (>=4.5:1
+ * text, >=3:1 UI borders/indicators).
  * ------------------------------------------------------------------------ */
 :root {
-  --color-bg: #ecedf2;               /* aluminium: page background */
-  --color-surface: #ffffff;          /* panels, cards, form */
-  --color-text: #16133f;             /* indigo ink: body text */
-  --color-muted: #4b4f66;            /* secondary text */
-  --color-primary: #6050dc;          /* Majorelle blue: links, buttons, bands */
+  --color-bg: #faf9f6;               /* ultra-clean warm architectural off-white */
+  --color-surface: #ffffff;          /* pure crisp card surface */
+  --color-border: #e5e3dc;           /* whisper-thin hairline divider */
+  --color-text: #11161f;             /* deep carbon ink (17.2:1+ on bg) */
+  --color-muted: #4b5565;            /* calm slate secondary text (7.1:1+ on bg) */
+  --color-primary: #a81d24;          /* Moroccan Atlas crimson (6.6:1 on bg) */
   --color-primary-contrast: #ffffff; /* text on --color-primary */
-  --color-accent: #f4b223;           /* saffron: stripes, accent buttons, links on night */
-  --color-error: #b42318;
-  --color-night: #16133f;            /* dark bands: hero, page intros, footer */
-  --color-night-text: #c9cbea;       /* secondary text on --color-night */
-  --color-line: #7a7f96;             /* input borders (3:1 non-text contrast) */
-  --color-error-bg: #fdecea;
+  --color-emerald: #006837;          /* Royal Moroccan emerald (6.4:1 on bg) */
+  --color-emerald-bright: #25d380;   /* clean telemetry accent on dark */
+  --color-accent: #e5a93c;           /* championship brass gold */
+  --color-error: #a81d24;
+  --color-night: #0b0f16;            /* clean deep obsidian canvas */
+  --color-night-deep: #080b10;       /* deeper obsidian tone */
+  --color-night-text: #cbd4e1;       /* crisp light slate on dark (13:1) */
+  --color-line: #6f7787;             /* accessible input borders (4.0:1 on white) */
+  --color-error-bg: #fdecee;
 
-  --font-display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
-  --font-body: "Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --radius: 0.5rem;
+  --radius: 0.625rem;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;
-  --space-4: 1.5rem;
-  --space-5: 2.5rem;
-  --space-6: 4rem;
+  --space-4: 1.75rem;
+  --space-5: 3rem;
+  --space-6: 5.5rem;
+  --space-7: 7.5rem;
 
   --focus: var(--color-primary);
-  --measure: 65ch;
-  --stripe: 0.5rem;
+  --measure: 60ch;
+  --stripe: 0.25rem;
+  --shadow-sm: 0 2px 10px rgb(11 15 22 / 0.035);
+  --shadow-md: 0 10px 28px rgb(11 15 22 / 0.065);
+  --shadow-lg: 0 18px 42px rgb(11 15 22 / 0.1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ---------------------------------------------------------------------------
@@ -50,51 +58,51 @@
  * Latin Extended subsets. Licences are in static/fonts/LICENSE-*.txt.
  * ------------------------------------------------------------------------ */
 @font-face {
-  font-family: "Big Shoulders Display";
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url("../fonts/big-shoulders-display-latin-800-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Big Shoulders Display";
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url("../fonts/big-shoulders-display-latin-ext-800-normal.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Lexend";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../fonts/lexend-latin-400-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Lexend";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../fonts/lexend-latin-ext-400-normal.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Lexend";
+  font-family: "Chakra Petch";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("../fonts/lexend-latin-700-normal.woff2") format("woff2");
+  src: url("../fonts/chakra-petch-latin-700-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Lexend";
+  font-family: "Chakra Petch";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("../fonts/lexend-latin-ext-700-normal.woff2") format("woff2");
+  src: url("../fonts/chakra-petch-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/plus-jakarta-sans-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/plus-jakarta-sans-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/plus-jakarta-sans-latin-ext-700-normal.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
@@ -109,6 +117,7 @@
 
 html {
   color-scheme: light;
+  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -122,13 +131,13 @@ body {
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: 1rem;
-  line-height: 1.6;
+  line-height: 1.65;
   text-rendering: optimizeLegibility;
 }
 
 main {
   flex: 1;
-  padding-block-end: var(--space-6);
+  padding-block-end: var(--space-7);
 }
 
 h1,
@@ -136,26 +145,27 @@ h2,
 h3 {
   margin-block: 0 var(--space-3);
   font-family: var(--font-display);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.005em;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(2.75rem, 2rem + 4vw, 4.5rem);
+  font-size: clamp(2.25rem, 1.7rem + 3vw, 3.75rem);
 }
 
 h2 {
-  font-size: clamp(2rem, 1.6rem + 2vw, 3rem);
+  font-size: clamp(1.75rem, 1.35rem + 1.8vw, 2.5rem);
 }
 
 h3 {
-  font-size: 1.75rem;
+  font-size: 1.45rem;
 }
 
 p,
-ul {
+ul,
+ol {
   margin-block: 0 var(--space-3);
 }
 
@@ -186,7 +196,7 @@ a:hover {
 }
 
 .wrap {
-  inline-size: min(100% - 2.5rem, 72rem);
+  inline-size: min(100% - 3rem, 74rem);
   margin-inline: auto;
 }
 
@@ -195,7 +205,8 @@ a:hover {
 }
 
 .lead {
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
+  line-height: 1.75;
 }
 
 .actions {
@@ -217,7 +228,7 @@ a:hover {
   position: absolute;
   inset-block-start: var(--space-2);
   inset-inline-start: -9999px;
-  z-index: 10;
+  z-index: 30;
   padding: var(--space-2) var(--space-3);
   background: var(--color-accent);
   color: var(--color-night);
@@ -230,80 +241,140 @@ a:hover {
 }
 
 /* ---------------------------------------------------------------------------
- * Buttons: machined plates with chamfered corners where supported.
+ * Buttons: machined chassis plates with beveled corners and sheen sweep.
  * ------------------------------------------------------------------------ */
 .button {
+  position: relative;
   display: inline-block;
-  padding-block: 0.8rem;
+  overflow: hidden;
+  padding-block: 0.85rem;
   padding-inline: var(--space-4);
   border: 2px solid var(--color-primary);
   border-radius: var(--radius);
   corner-shape: bevel;
   background: var(--color-primary);
   color: var(--color-primary-contrast);
-  font: inherit;
+  font-family: var(--font-display);
+  font-size: 1rem;
   font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 0.24s var(--ease-out),
+    background-color 0.24s var(--ease-out),
+    border-color 0.24s var(--ease-out),
+    color 0.24s var(--ease-out),
+    box-shadow 0.24s var(--ease-out);
+}
+
+.button::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -130%;
+  inline-size: 70%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.36) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  transition: inset-inline-start 0.55s var(--ease-out);
 }
 
 .button:hover {
   background: var(--color-night);
   border-color: var(--color-night);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.button:hover::after {
+  inset-inline-start: 140%;
+}
+
+.button:active {
+  transform: translateY(0);
 }
 
 .button-accent {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-night);
+  box-shadow: 0 8px 24px rgb(229 169 60 / 0.28);
 }
 
 .button-accent:hover {
   background: var(--color-surface);
   border-color: var(--color-surface);
+  color: var(--color-night);
+  box-shadow: 0 12px 30px rgb(229 169 60 / 0.38);
 }
 
 .button-ghost {
   background: transparent;
-  color: var(--color-primary);
+  border-color: var(--color-emerald);
+  color: var(--color-emerald);
+  box-shadow: none;
 }
 
 .button-ghost:hover {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-primary-contrast);
+  background: var(--color-emerald);
+  border-color: var(--color-emerald);
+  color: var(--color-surface);
+}
+
+.button-dark-ghost {
+  background: rgb(255 255 255 / 0.06);
+  border-color: rgb(255 255 255 / 0.48);
+  color: var(--color-surface);
+  backdrop-filter: blur(8px);
+}
+
+.button-dark-ghost:hover {
+  background: rgb(255 255 255 / 0.14);
+  border-color: var(--color-emerald-bright);
+  color: var(--color-surface);
 }
 
 /* ---------------------------------------------------------------------------
- * Header and navigation. The menu is a <details> element: it collapses on
- * phones without JavaScript and is always open on wide screens.
+ * Header and navigation: clean, airy frosted bar.
  * ------------------------------------------------------------------------ */
 .site-header {
-  position: relative;
-  z-index: 5;
-  background: var(--color-surface);
-  border-block-end: 1px solid var(--color-line);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  background: rgb(255 255 255 / 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-block-end: 1px solid var(--color-border);
 }
 
 .site-header-inner {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-block-size: 4rem;
+  gap: var(--space-4);
+  min-block-size: 4.75rem;
 }
 
 .brand,
 .footer-brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.75rem;
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.5rem;
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   line-height: 1;
   text-decoration: none;
 }
@@ -314,14 +385,19 @@ a:hover {
   margin-inline-end: auto;
 }
 
-/* The team number as a bumper plate. */
+/* Team number styled as a crisp Atlas Crimson FRC badge. */
 .brand-number {
-  padding: 0.3rem 0.55rem 0.25rem;
+  padding: 0.34rem 0.65rem 0.3rem;
   border-radius: 0.375rem;
   corner-shape: bevel;
   background: var(--color-primary);
   color: var(--color-primary-contrast);
-  border-block-end: 0.25rem solid var(--color-accent);
+  border-block-end: 0.18rem solid var(--color-accent);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.brand:hover .brand-number {
+  transform: translateY(-1px);
 }
 
 .site-nav ul {
@@ -336,20 +412,25 @@ a:hover {
 .lang-switch {
   display: block;
   color: var(--color-text);
+  font-family: var(--font-display);
   font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-size: 0.9375rem;
   text-decoration: none;
 }
 
 .site-nav a {
   padding-block: var(--space-3);
-  padding-inline: 1.25rem;
+  padding-inline: 1.15rem;
+  transition: color 0.2s var(--ease-out);
 }
 
 .site-nav a[aria-current="page"] {
   text-decoration: underline;
   text-decoration-color: var(--color-primary);
-  text-decoration-thickness: 0.25rem;
-  text-underline-offset: 0.4rem;
+  text-decoration-thickness: 0.22rem;
+  text-underline-offset: 0.42rem;
 }
 
 .site-nav a:hover {
@@ -364,6 +445,7 @@ a:hover {
   padding-inline: var(--space-3);
   border: 2px solid var(--color-text);
   border-radius: var(--radius);
+  font-family: var(--font-display);
   font-weight: 700;
   list-style: none;
   cursor: pointer;
@@ -433,7 +515,7 @@ a:hover {
   inset-inline: 0;
   background: var(--color-surface);
   border-block: 1px solid var(--color-line);
-  box-shadow: 0 1rem 2rem rgb(22 19 63 / 0.18);
+  box-shadow: var(--shadow-lg);
 }
 
 .nav-menu[open] li + li {
@@ -441,31 +523,35 @@ a:hover {
 }
 
 .lang-switch {
-  min-block-size: 2.75rem;
+  min-block-size: 2.5rem;
   display: flex;
   align-items: center;
-  padding-inline: var(--space-2);
-  color: var(--color-primary);
+  padding-inline: 0.9rem;
+  border: 1.5px solid rgb(0 104 55 / 0.35);
+  border-radius: 999px;
+  color: var(--color-emerald);
+  font-size: 0.875rem;
+  transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
 }
 
 .lang-switch:hover {
-  text-decoration: underline;
+  background: var(--color-emerald);
+  border-color: var(--color-emerald);
+  color: var(--color-surface);
+  text-decoration: none;
 }
 
 @media (min-width: 48rem) {
   .site-header-inner {
-    min-block-size: 4.5rem;
+    min-block-size: 4.75rem;
   }
 
   .brand,
   .footer-brand {
-    font-size: 1.75rem;
+    font-size: 1.55rem;
   }
 }
 
-/* Wide screens: show the links and hide the Menu button. Guarded by
- * @supports so a browser that cannot open closed <details> content keeps
- * the working button instead of losing the navigation. */
 @supports selector(::details-content) {
   @media (min-width: 48rem) {
     .nav-menu summary {
@@ -480,7 +566,7 @@ a:hover {
     .nav-menu[open] ul {
       position: static;
       flex-direction: row;
-      gap: var(--space-1);
+      gap: var(--space-3);
       background: none;
       border: 0;
       box-shadow: none;
@@ -497,7 +583,7 @@ a:hover {
 }
 
 /* ---------------------------------------------------------------------------
- * Dark bands: home hero and the intro of the other pages.
+ * Dark bands: ultra-clean obsidian canvas with generous breathing room.
  * ------------------------------------------------------------------------ */
 .hero,
 .page-intro {
@@ -505,12 +591,13 @@ a:hover {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: var(--color-night);
+  background: linear-gradient(180deg, var(--color-night-deep) 0%, var(--color-night) 100%);
   color: var(--color-surface);
 }
 
 .page-intro {
-  border-block-end: var(--stripe) solid var(--color-accent);
+  padding-block: var(--space-6);
+  border-block-end: 2px solid var(--color-accent);
 }
 
 .hero a:not(.button),
@@ -524,155 +611,614 @@ a:hover {
 }
 
 .hero {
-  padding-block: var(--space-6) calc(var(--space-6) + var(--space-3));
+  padding-block: var(--space-5) var(--space-5);
 }
 
-/* The zellige tile, strongest at the inline end and fading towards the text. */
-.hero::before {
-  content: "";
+/* Barely-there Moroccan zellige whisper at the far edge for depth without clutter. */
+.hero-backdrop {
   position: absolute;
-  inset: 0;
+  inset: -176px;
   z-index: -1;
   background: url("../img/pattern.svg") 100% 0 / 176px 176px;
-  opacity: 0.25;
-  -webkit-mask-image: linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.5) 35%, transparent 75%);
-  mask-image: linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.5) 35%, transparent 75%);
+  opacity: 0.045;
+  -webkit-mask-image: radial-gradient(ellipse 55% 65% at 84% 40%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(ellipse 55% 65% at 84% 40%, #000 0%, transparent 72%);
+  pointer-events: none;
 }
 
-@media (min-width: 48rem) {
-  .hero::before {
-    opacity: 0.6;
+.hero-grid {
+  display: grid;
+  gap: var(--space-5);
+  align-items: center;
+}
+
+@media (min-width: 58rem) {
+  .hero {
+    padding-block: var(--space-6) var(--space-6);
+  }
+
+  .hero-backdrop {
+    opacity: 0.06;
+  }
+
+  .hero-grid {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: clamp(3rem, 5vw, 5.5rem);
   }
 }
 
 .hero h1 {
-  max-inline-size: 13ch;
+  max-inline-size: 14ch;
   margin-block-end: var(--space-4);
-  font-size: clamp(3.25rem, 1.5rem + 9vw, 7.5rem);
-  line-height: 0.92;
+  font-size: clamp(2.5rem, 1.5rem + 4vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+}
+
+.hero .lead {
+  margin-block-end: var(--space-4);
+  max-inline-size: 52ch;
 }
 
 .kicker {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-inline-size: 100%;
   margin-block-end: var(--space-4);
-  padding-inline-start: var(--space-3);
-  border-inline-start: var(--stripe) solid var(--color-accent);
   color: var(--color-accent);
+  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.125rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.3;
 }
 
-.page-intro {
-  padding-block: var(--space-5);
+.kicker-dot {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-emerald-bright);
+  box-shadow: 0 0 0 4px rgb(37 211 128 / 0.2);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-block-start: var(--space-4);
+}
+
+/* ---------------------------------------------------------------------------
+ * FRC Robot Technical CAD Drawing: orthographic linework that builds from
+ * exploded subsystems, holds cleanly, then breaks down into an exploded CAD
+ * sheet with orthographic dimension callouts.
+ * ------------------------------------------------------------------------ */
+.hero-stage {
+  position: relative;
+  padding: var(--space-2) 0;
+}
+
+.frc-robot {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-inline-size: 31rem;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.cad-datum {
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 1;
+}
+
+.cad-tick {
+  stroke: rgb(255 255 255 / 0.35);
+  stroke-width: 1;
+}
+
+.cad-main {
+  fill: rgb(11 15 22 / 0.72);
+  stroke: #eef2f7;
+  stroke-width: 1.45;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cad-thin {
+  fill: rgb(11 15 22 / 0.65);
+  stroke: #94a3b8;
+  stroke-width: 1.05;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cad-detail {
+  fill: none;
+  stroke: rgb(148 163 184 / 0.55);
+  stroke-width: 0.85;
+  stroke-linecap: round;
+}
+
+.cad-pocket {
+  fill: rgb(255 255 255 / 0.03);
+  stroke: rgb(148 163 184 / 0.5);
+  stroke-width: 0.85;
+}
+
+.cad-rivet {
+  fill: #94a3b8;
+}
+
+.cad-wheel-outer {
+  fill: #0b0f16;
+  stroke: #eef2f7;
+  stroke-width: 1.75;
+}
+
+.cad-accent {
+  fill: #0b0f16;
+  stroke: var(--color-accent);
+  stroke-width: 1.35;
+}
+
+.cad-accent-thin {
+  fill: none;
+  stroke: rgb(229 169 60 / 0.75);
+  stroke-width: 1;
+}
+
+.cad-emerald {
+  fill: rgb(37 211 128 / 0.08);
+  stroke: var(--color-emerald-bright);
+  stroke-width: 1.2;
+}
+
+.cad-emerald-dot {
+  fill: var(--color-emerald-bright);
+}
+
+.cad-bumper {
+  fill: url(#bumper-hatch);
+  stroke: #e03e45;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+}
+
+.cad-bumper-trim {
+  stroke: rgb(229 169 60 / 0.65);
+  stroke-width: 0.9;
+}
+
+.bumper-text {
+  fill: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 21px;
+  letter-spacing: 0.18em;
+}
+
+.cad-ext {
+  stroke: rgb(229 169 60 / 0.35);
+  stroke-width: 0.8;
+}
+
+.cad-dim {
+  stroke: rgb(229 169 60 / 0.75);
+  stroke-width: 0.95;
+}
+
+.cad-guide {
+  stroke: rgb(255 255 255 / 0.14);
+  stroke-width: 0.85;
+  stroke-dasharray: 6 4;
+}
+
+.cad-leader {
+  fill: none;
+  stroke: rgb(37 211 128 / 0.65);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.cad-dot {
+  fill: var(--color-accent);
+}
+
+.cad-label {
+  fill: rgb(229 169 60 / 0.85);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.bot-callouts {
+  opacity: 0;
+}
+
+.bot-part {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.bot-wheel-l,
+.bot-wheel-r,
+.bot-roller,
+.bot-flywheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Minimalist open telemetry row at the bottom of the hero. */
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+  margin-block: var(--space-6) 0;
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.hero-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.35rem;
+}
+
+.hero-stat dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.85rem, 1.4rem + 1.2vw, 2.4rem);
+  line-height: 1;
+  color: var(--color-surface);
+}
+
+.hero-stat dt {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--color-night-text);
+  line-height: 1.45;
+}
+
+@media (min-width: 48rem) {
+  .hero-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .page-intro h1 {
-  max-inline-size: 18ch;
+  max-inline-size: 20ch;
 }
 
 .page-intro .lead {
   margin-block-end: 0;
 }
 
-/* The saffron bumper stripe under the hero. */
+/* Crisp tricolor engineering hairline under the hero. */
 .hero::after {
   content: "";
   position: absolute;
   inset-inline: 0;
   inset-block-end: 0;
-  block-size: var(--stripe);
-  background: var(--color-accent);
+  block-size: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--color-primary) 0%,
+    var(--color-accent) 50%,
+    var(--color-emerald) 100%
+  );
   transform-origin: 0 50%;
 }
 
-/* The one orchestrated moment: the stripe runs out and the tile fades in. */
+/* ---------------------------------------------------------------------------
+ * Motion choreography (disabled automatically under prefers-reduced-motion)
+ * ------------------------------------------------------------------------ */
 @media (prefers-reduced-motion: no-preference) {
   .hero::after {
-    animation: stripe-run 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+    animation: stripe-run 0.9s var(--ease-out) 0.1s both;
   }
 
-  .hero::before {
-    animation: tile-in 1.2s ease-out both;
+  .hero-backdrop {
+    animation:
+      tile-in 1.2s ease-out both,
+      zellige-drift 42s linear infinite;
   }
+
+  .kicker-dot,
+  .stage-led {
+    animation: kicker-pulse 2.4s ease-in-out infinite;
+  }
+
+  .hero .kicker {
+    animation: hero-rise 0.65s var(--ease-out) 0.05s both;
+  }
+
+  .hero h1 {
+    animation: hero-rise 0.75s var(--ease-out) 0.14s both;
+  }
+
+  .hero .lead {
+    animation: hero-rise 0.75s var(--ease-out) 0.24s both;
+  }
+
+  .hero .hero-actions {
+    animation: hero-rise 0.75s var(--ease-out) 0.34s both;
+  }
+
+  .hero .hero-stage {
+    animation: hero-rise 0.8s var(--ease-out) 0.12s both;
+  }
+
+  .hero .hero-stats {
+    animation: hero-rise 0.8s var(--ease-out) 0.42s both;
+  }
+
+  /* 12-second seamless CAD orthographic assembly -> hold -> exploded breakdown loop */
+  .bot-chassis {
+    animation: bot-chassis-cycle 12s var(--ease-out) infinite;
+  }
+
+  .bot-swerve-l {
+    animation: bot-swerve-l-cycle 12s var(--ease-out) infinite;
+  }
+
+  .bot-swerve-r {
+    animation: bot-swerve-r-cycle 12s var(--ease-out) infinite;
+  }
+
+  .bot-core {
+    animation: bot-core-cycle 12s var(--ease-out) infinite;
+  }
+
+  .bot-bumpers {
+    animation: bot-bumpers-cycle 12s var(--ease-out) infinite;
+  }
+
+  .bot-elevator {
+    animation: bot-elevator-cycle 12s var(--ease-out) infinite;
+  }
+
+  .bot-intake {
+    animation: bot-intake-cycle 12s var(--ease-out) infinite;
+  }
+
+  .bot-arm {
+    animation: bot-arm-cycle 12s var(--ease-out) infinite;
+  }
+
+  .bot-callouts {
+    animation: bot-callouts-cycle 12s ease-in-out infinite;
+  }
+
+  .bot-wheel-l,
+  .bot-wheel-r {
+    animation: spin-cw 7s linear infinite;
+  }
+
+  .bot-roller,
+  .bot-flywheel {
+    animation: spin-ccw 4.5s linear infinite;
+  }
+
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 20%;
+    }
+  }
+}
+
+@keyframes bot-chassis-cycle {
+  0%, 92%, 100% { transform: translate(0, 8px); opacity: 0.9; }
+  12%, 48% { transform: translate(0, 0); opacity: 1; }
+  62%, 88% { transform: translate(0, 8px); opacity: 0.9; }
+}
+
+@keyframes bot-swerve-l-cycle {
+  0%, 92%, 100% { transform: translate(-34px, 12px); opacity: 0.85; }
+  14%, 48% { transform: translate(0, 0); opacity: 1; }
+  63%, 88% { transform: translate(-34px, 12px); opacity: 0.85; }
+}
+
+@keyframes bot-swerve-r-cycle {
+  0%, 92%, 100% { transform: translate(34px, 12px); opacity: 0.85; }
+  14%, 48% { transform: translate(0, 0); opacity: 1; }
+  63%, 88% { transform: translate(34px, 12px); opacity: 0.85; }
+}
+
+@keyframes bot-core-cycle {
+  0%, 92%, 100% { transform: translate(0, -24px); opacity: 0.88; }
+  16%, 48% { transform: translate(0, 0); opacity: 1; }
+  64%, 88% { transform: translate(0, -24px); opacity: 0.88; }
+}
+
+@keyframes bot-bumpers-cycle {
+  0%, 92%, 100% { transform: translate(0, 32px); opacity: 0.9; }
+  17%, 48% { transform: translate(0, 0); opacity: 1; }
+  65%, 88% { transform: translate(0, 32px); opacity: 0.9; }
+}
+
+@keyframes bot-elevator-cycle {
+  0%, 92%, 100% { transform: translate(0, -30px); opacity: 0.88; }
+  18%, 48% { transform: translate(0, 0); opacity: 1; }
+  65%, 88% { transform: translate(0, -30px); opacity: 0.88; }
+}
+
+@keyframes bot-intake-cycle {
+  0%, 92%, 100% { transform: translate(36px, -6px); opacity: 0.88; }
+  20%, 48% { transform: translate(0, 0); opacity: 1; }
+  66%, 88% { transform: translate(36px, -6px); opacity: 0.88; }
+}
+
+@keyframes bot-arm-cycle {
+  0%, 92%, 100% { transform: translate(-32px, -36px); opacity: 0.88; }
+  22%, 48% { transform: translate(0, 0); opacity: 1; }
+  67%, 88% { transform: translate(-32px, -36px); opacity: 0.88; }
+}
+
+@keyframes bot-callouts-cycle {
+  0%, 5%, 14%, 56% { opacity: 0; }
+  65%, 88% { opacity: 1; }
+  94%, 100% { opacity: 0; }
+}
+
+@keyframes spin-cw {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spin-ccw {
+  to { transform: rotate(-360deg); }
 }
 
 @keyframes stripe-run {
-  from {
-    transform: scaleX(0);
-  }
+  from { transform: scaleX(0); }
 }
 
 @keyframes tile-in {
+  from { opacity: 0; }
+}
+
+@keyframes zellige-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(176px, 176px, 0); }
+}
+
+@keyframes kicker-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(37 211 128 / 0.25); }
+  50% { box-shadow: 0 0 0 8px rgb(37 211 128 / 0.08); }
+}
+
+@keyframes hero-rise {
   from {
     opacity: 0;
+    transform: translateY(1.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 /* ---------------------------------------------------------------------------
- * Home
+ * Home: airy editorial spacing on a clean canvas.
  * ------------------------------------------------------------------------ */
 .highlights {
-  margin-block-start: calc(var(--space-5) * -1);
+  margin-block-start: var(--space-6);
   position: relative;
 }
 
 .highlight-list {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: pillar;
 }
 
 .highlight {
-  padding: var(--space-4);
+  position: relative;
+  counter-increment: pillar;
+  padding: 2.25rem;
   background: var(--color-surface);
-  border-block-start: var(--stripe) solid var(--color-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out), border-color 0.28s var(--ease-out);
+}
+
+.highlight::before {
+  content: "0" counter(pillar);
+  display: block;
+  margin-block-end: var(--space-3);
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: 0.12em;
+}
+
+.highlight:hover {
+  transform: translateY(-4px);
+  border-color: rgb(168 29 36 / 0.35);
+  box-shadow: var(--shadow-md);
 }
 
 .highlight h2 {
-  font-size: 1.75rem;
-  margin-block-end: var(--space-2);
+  font-size: 1.45rem;
+  margin-block-end: var(--space-3);
 }
 
 .highlight p {
   margin: 0;
   color: var(--color-muted);
+  line-height: 1.7;
 }
 
 .split {
   display: grid;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-4) var(--space-6);
   align-items: start;
 }
 
 .about-frc {
-  margin-block-start: var(--space-6);
+  margin-block-start: var(--space-7);
+  padding-block: var(--space-5);
+  border-block-start: 1px solid var(--color-border);
 }
 
 .cta {
-  margin-block-start: var(--space-6);
+  margin-block-start: var(--space-7);
 }
 
 .cta-sponsor {
   --focus: var(--color-surface);
-  padding-block: var(--space-5);
-  background: var(--color-primary);
+  padding-block: var(--space-7);
+  background: var(--color-night);
   color: var(--color-primary-contrast);
 }
 
 .cta-sponsor h2 {
-  font-size: clamp(2.5rem, 1.75rem + 4vw, 4.5rem);
+  font-size: clamp(2rem, 1.5rem + 2.6vw, 3.1rem);
+}
+
+.cta-sponsor p {
+  color: var(--color-night-text);
 }
 
 .cta-sponsor .actions,
 .cta-instagram .actions {
-  margin-block-start: var(--space-3);
+  margin-block-start: var(--space-4);
+}
+
+.cta-instagram {
+  padding-block: var(--space-5);
+  border-block-start: 1px solid var(--color-border);
 }
 
 @media (min-width: 48rem) {
   .highlight-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem;
   }
 
   .split {
@@ -696,15 +1242,44 @@ a:hover {
   list-style: none;
 }
 
-.person img {
-  inline-size: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
+.person-frame {
+  overflow: hidden;
   margin-block-end: var(--space-2);
   border-radius: var(--radius);
   corner-shape: bevel;
   border-block-end: var(--stripe) solid var(--color-primary);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+}
+
+.person:hover .person-frame {
+  border-block-end-color: var(--color-emerald);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-3px);
+}
+
+.person img {
+  inline-size: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  transition: transform 0.45s var(--ease-out);
+}
+
+.person:hover img {
+  transform: scale(1.06);
+}
+
+.card-panel {
+  padding: 2.25rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.achievements.card-panel {
+  border-color: var(--color-border);
 }
 
 .person p {
@@ -713,9 +1288,9 @@ a:hover {
 
 .person-name {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.375rem;
-  line-height: 1.1;
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.15;
 }
 
 .person-role {
@@ -755,9 +1330,9 @@ a:hover {
   content: "";
   position: absolute;
   inset-inline-start: 0.15rem;
-  inset-block-start: 0.5em;
-  inline-size: 0.55rem;
-  block-size: 0.55rem;
+  inset-block-start: 0.55em;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
   background: var(--color-accent);
   outline: 2px solid var(--color-night);
   rotate: 45deg;
@@ -768,21 +1343,29 @@ a:hover {
  * ------------------------------------------------------------------------ */
 .tiers {
   display: grid;
-  gap: var(--space-3);
+  gap: 1.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Tiers are a ladder: a four-step gauge shows each tier's level. */
 .tier {
   --level: 1;
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: var(--space-4);
+  padding: 2.25rem;
   background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  corner-shape: bevel;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out), border-color 0.28s var(--ease-out);
+}
+
+.tier:hover {
+  transform: translateY(-4px);
+  border-color: rgb(168 29 36 / 0.35);
+  box-shadow: var(--shadow-md);
 }
 
 .tier:nth-child(2) {
@@ -803,7 +1386,7 @@ a:hover {
   inline-size: 6rem;
   block-size: 0.5rem;
   margin-block-end: var(--space-3);
-  background: linear-gradient(to right, var(--color-primary) calc(var(--level) * 25%), #c9cbea 0);
+  background: linear-gradient(to right, var(--color-emerald) calc(var(--level) * 25%), #d6d9e0 0);
   -webkit-mask-image: repeating-linear-gradient(to right, #000 0 calc(25% - 3px), transparent 0 25%);
   mask-image: repeating-linear-gradient(to right, #000 0 calc(25% - 3px), transparent 0 25%);
 }
@@ -815,8 +1398,9 @@ a:hover {
 .price {
   margin-block-end: var(--space-3);
   color: var(--color-primary);
+  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.1875rem;
+  font-size: 1.25rem;
 }
 
 .tier .marked-list {
@@ -827,6 +1411,13 @@ a:hover {
   --focus: var(--color-accent);
   background: var(--color-night);
   color: var(--color-surface);
+  border-color: rgb(229 169 60 / 0.4);
+  box-shadow: var(--shadow-md);
+}
+
+.tier:last-child:hover {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-lg);
 }
 
 .tier:last-child::before {
@@ -853,14 +1444,13 @@ a:hover {
   }
 }
 
-/* An empty logo slot that invites the first sponsor. */
 .empty-slot {
   max-inline-size: none;
   padding: var(--space-5) var(--space-4);
   border: 2px dashed var(--color-line);
   border-radius: var(--radius);
   color: var(--color-muted);
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
   text-align: center;
 }
 
@@ -879,6 +1469,7 @@ a:hover {
   padding: var(--space-3);
   background: var(--color-surface);
   border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
 }
 
 .sponsor-logos a {
@@ -895,15 +1486,17 @@ a:hover {
 
 .brochure {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   align-items: center;
-  padding: var(--space-4);
+  padding: 2.5rem;
   background: var(--color-surface);
-  border-inline-start: var(--stripe) solid var(--color-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
 }
 
 .brochure h2 {
-  font-size: 2rem;
+  font-size: 1.75rem;
 }
 
 .brochure p {
@@ -933,12 +1526,14 @@ a:hover {
 }
 
 .contact-form {
-  scroll-margin-block-start: var(--space-3);
+  scroll-margin-block-start: 6rem;
   display: grid;
-  gap: var(--space-4) var(--space-3);
-  padding: var(--space-4);
+  gap: var(--space-4) var(--space-4);
+  padding: 2.5rem;
   background: var(--color-surface);
-  border-block-start: var(--stripe) solid var(--color-accent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
 }
 
 .contact-form > * {
@@ -1000,7 +1595,7 @@ a:hover {
 .field input:focus-visible,
 .field select:focus-visible,
 .field textarea:focus-visible {
-  border-color: var(--color-primary);
+  border-color: var(--color-emerald);
   outline-offset: 1px;
 }
 
@@ -1059,8 +1654,8 @@ a:hover {
 }
 
 .message h1 {
-  font-size: clamp(3rem, 2rem + 5vw, 5.5rem);
-  max-inline-size: 14ch;
+  font-size: clamp(2.5rem, 1.8rem + 4vw, 4.5rem);
+  max-inline-size: 16ch;
 }
 
 .message-email {
@@ -1070,26 +1665,16 @@ a:hover {
 }
 
 /* ---------------------------------------------------------------------------
- * Footer: zellige strip on top, then the essentials.
+ * Footer: clean obsidian canvas with crisp gold hairline.
  * ------------------------------------------------------------------------ */
 .site-footer {
   --focus: var(--color-accent);
   position: relative;
-  padding-block: calc(3rem + var(--space-5)) var(--space-5);
+  padding-block: var(--space-6) var(--space-5);
   background: var(--color-night);
   color: var(--color-night-text);
+  border-block-start: 2px solid var(--color-accent);
   font-size: 0.9375rem;
-}
-
-.site-footer::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 0;
-  block-size: 3rem;
-  background: url("../img/pattern.svg") center / 48px 48px;
-  border-block-end: 2px solid var(--color-accent);
-  opacity: 0.6;
 }
 
 .site-footer a {
@@ -1106,8 +1691,21 @@ a:hover {
   margin: 0;
 }
 
+.footer-identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .footer-brand {
   color: var(--color-surface);
+}
+
+.footer-affiliation {
+  color: var(--color-accent);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  max-inline-size: 36ch;
 }
 
 .footer-links {
@@ -1132,7 +1730,7 @@ a:hover {
     grid-template-columns: auto 1fr;
   }
 
-  .footer-brand {
+  .footer-identity {
     grid-row: span 3;
     align-self: start;
   }
@@ -1151,10 +1749,15 @@ a:hover {
   }
 }
 
-/* Gradients and transforms are physical; mirror them for right-to-left. */
-[dir="rtl"] .hero::before {
-  -webkit-mask-image: linear-gradient(to right, #000 0%, rgb(0 0 0 / 0.5) 35%, transparent 75%);
-  mask-image: linear-gradient(to right, #000 0%, rgb(0 0 0 / 0.5) 35%, transparent 75%);
+[dir="rtl"] .hero-backdrop {
+  -webkit-mask-image: radial-gradient(ellipse 68% 82% at 20% 42%, #000 0%, rgb(0 0 0 / 0.45) 45%, transparent 78%);
+  mask-image: radial-gradient(ellipse 68% 82% at 20% 42%, #000 0%, rgb(0 0 0 / 0.45) 45%, transparent 78%);
+}
+
+[dir="rtl"] .page-intro::before,
+[dir="rtl"] .cta-sponsor::before {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, transparent 70%);
+  mask-image: linear-gradient(to right, #000 0%, transparent 70%);
 }
 
 [dir="rtl"] .hero::after {
@@ -1185,21 +1788,49 @@ a:hover {
   .page-intro,
   .cta-sponsor,
   .tier:last-child,
-  .site-footer {
+  .site-footer,
+  .hero-stage {
     background: #ffffff;
     color: #000000;
   }
 
   .hero::before,
-  .hero::after {
+  .hero::after,
+  .hero-backdrop,
+  .page-intro::before,
+  .cta-sponsor::before,
+  .tier:last-child::after,
+  .bot-scan {
     display: none;
   }
 
+  .hero-stat {
+    background: #ffffff;
+    border: 1px solid #000000;
+  }
+
   .hero .lead,
+  .hero .kicker,
+  .hero-stat dd,
+  .hero-stat dt,
   .page-intro .lead,
   .footer-brand,
+  .footer-affiliation,
   .site-footer a,
   .tier:last-child .price {
     color: #000000;
+  }
+
+  .cad-main,
+  .cad-thin,
+  .cad-wheel-outer,
+  .cad-bumper {
+    fill: #ffffff;
+    stroke: #000000;
+  }
+
+  .bumper-text,
+  .cad-label {
+    fill: #000000;
   }
 }

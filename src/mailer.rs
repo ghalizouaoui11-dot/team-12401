@@ -211,8 +211,12 @@ mod tests {
         Site {
             team_number: 12401,
             team_name: "Placeholder".into(),
+            city_en: "Casablanca".into(),
+            city_fr: "Casablanca".into(),
             country_en: "Morocco".into(),
             country_fr: "Maroc".into(),
+            school_en: "Casablanca American School".into(),
+            school_fr: "Casablanca American School".into(),
             instagram_url: "https://instagram.com/x".into(),
             instagram_handle: "@x".into(),
             contact_email: "team@example.ma".into(),

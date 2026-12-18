@@ -10,7 +10,7 @@
 <h2>{{ page.t.sponsors.tiers_title }}</h2>
 <ul class="tiers">
 {% for tier in tiers %}
-<li class="tier" id="tier-{{ tier.id }}">
+<li class="tier reveal" id="tier-{{ tier.id }}">
 <h3>{{ page.tier_name(tier) }}</h3>
 <p class="price">{{ page.tier_price(tier) }}</p>
 <ul class="marked-list">
@@ -36,7 +36,7 @@
 </ul>
 {% endif %}
 </section>
-<section class="section wrap brochure">
+<section class="section wrap brochure reveal">
 <div>
 <h2>{{ page.t.sponsors.brochure_title }}</h2>
 <p>{{ page.t.sponsors.brochure_body }}</p>

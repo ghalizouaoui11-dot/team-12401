@@ -10,8 +10,10 @@
 <h2>{{ page.t.team.members_title }}</h2>
 <ul class="people">
 {% for p in team.members %}
-<li class="person">
+<li class="person reveal">
+<div class="person-frame">
 <img src="/static/{{ p.photo_or_placeholder() }}" alt="" width="160" height="160" loading="lazy">
+</div>
 <p class="person-name">{{ p.name }}</p>
 <p class="person-role">{{ page.role(p) }}</p>
 </li>
@@ -22,8 +24,10 @@
 <h2>{{ page.t.team.mentors_title }}</h2>
 <ul class="people">
 {% for p in team.mentors %}
-<li class="person">
+<li class="person reveal">
+<div class="person-frame">
 <img src="/static/{{ p.photo_or_placeholder() }}" alt="" width="160" height="160" loading="lazy">
+</div>
 <p class="person-name">{{ p.name }}</p>
 <p class="person-role">{{ page.role(p) }}</p>
 </li>
@@ -31,11 +35,11 @@
 </ul>
 </section>
 <div class="section wrap pair">
-<section class="robot">
+<section class="robot card-panel reveal">
 <h2>{{ page.t.team.robot_title }}</h2>
 <p>{{ page.t.team.robot_body }}</p>
 </section>
-<section class="achievements">
+<section class="achievements card-panel reveal">
 <h2>{{ page.t.team.achievements_title }}</h2>
 <ul class="marked-list">
 {% for a in page.t.team.achievements %}

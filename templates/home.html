@@ -1,28 +1,239 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hero">
+<div class="hero-backdrop" aria-hidden="true"></div>
 <div class="wrap hero-inner">
-<p class="kicker">{{ page.t.home.hero_kicker }}</p>
+<div class="hero-grid">
+<div class="hero-copy">
+<p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>{{ page.t.home.hero_kicker }}</p>
 <h1>{{ page.t.home.hero_title }}</h1>
 <p class="lead">{{ page.t.home.hero_subtitle }}</p>
-<p class="actions"><a class="button button-accent" href="{{ page.sponsors_url() }}">{{ page.t.home.sponsor_cta_button }}</a></p>
+<p class="actions hero-actions">
+<a class="button button-accent" href="{{ page.sponsors_url() }}">{{ page.t.home.sponsor_cta_button }}</a>
+<a class="button button-dark-ghost" href="{{ page.team_url() }}">{{ page.t.home.hero_secondary_button }}</a>
+</p>
+</div>
+<div class="hero-stage">
+<svg class="frc-robot" viewBox="0 0 500 440" role="img" aria-labelledby="frc-robot-title">
+<title id="frc-robot-title">{{ page.t.home.robot_stage_label }}</title>
+<defs>
+<pattern id="bumper-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="8" stroke="#c1272d" stroke-opacity="0.35" stroke-width="1"/>
+</pattern>
+<marker id="cad-arrow" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+<path d="M1,1.5 L7,4 L1,6.5 Z" fill="#e5a93c"/>
+</marker>
+</defs>
+
+<!-- Ground datum plane -->
+<line class="cad-datum" x1="36" y1="382" x2="464" y2="382"/>
+<line class="cad-tick" x1="68" y1="378" x2="68" y2="386"/>
+<line class="cad-tick" x1="432" y1="378" x2="432" y2="386"/>
+
+<!-- Technical CAD dimension lines & registration callouts (illuminated on breakdown) -->
+<g class="bot-callouts" aria-hidden="true">
+<line class="cad-ext" x1="88" y1="346" x2="88" y2="404"/>
+<line class="cad-ext" x1="392" y1="346" x2="392" y2="404"/>
+<line class="cad-dim" x1="92" y1="398" x2="388" y2="398" marker-start="url(#cad-arrow)" marker-end="url(#cad-arrow)"/>
+<text class="cad-label" x="240" y="414" text-anchor="middle">876 mm</text>
+
+<line class="cad-ext" x1="42" y1="74" x2="112" y2="74"/>
+<line class="cad-ext" x1="42" y1="382" x2="72" y2="382"/>
+<line class="cad-dim" x1="50" y1="78" x2="50" y2="378" marker-start="url(#cad-arrow)" marker-end="url(#cad-arrow)"/>
+<text class="cad-label" x="34" y="232" text-anchor="middle" transform="rotate(-90 34 232)">1420 mm</text>
+
+<line class="cad-guide" x1="232" y1="54" x2="232" y2="378"/>
+<polyline class="cad-leader" points="160,118 98,86 72,86"/>
+<circle class="cad-dot" cx="160" cy="118" r="2.5"/>
+<polyline class="cad-leader" points="266,158 378,126 426,126"/>
+<circle class="cad-dot" cx="266" cy="158" r="2.5"/>
+<polyline class="cad-leader" points="356,272 418,242 444,242"/>
+<circle class="cad-dot" cx="356" cy="272" r="2.5"/>
+</g>
+
+<!-- 1. Left Swerve Drive Module (MK4i orthographic side elevation) -->
+<g class="bot-part bot-swerve-l">
+<rect class="cad-thin" x="114" y="274" width="18" height="32" rx="2"/>
+<line class="cad-detail" x1="114" y1="282" x2="132" y2="282"/>
+<rect class="cad-thin" x="136" y="280" width="14" height="26" rx="2"/>
+<rect class="cad-main" x="104" y="306" width="56" height="16" rx="2"/>
+<path class="cad-main" d="M112,322 L152,322 L156,356 L108,356 Z"/>
+<circle class="cad-wheel-outer" cx="132" cy="356" r="24"/>
+<circle class="cad-thin" cx="132" cy="356" r="17"/>
+<g class="bot-wheel-l">
+<circle class="cad-accent" cx="132" cy="356" r="6"/>
+<line class="cad-detail" x1="132" y1="339" x2="132" y2="373"/>
+<line class="cad-detail" x1="115" y1="356" x2="149" y2="356"/>
+<circle class="cad-detail" cx="132" cy="345" r="1.5"/>
+<circle class="cad-detail" cx="132" cy="367" r="1.5"/>
+<circle class="cad-detail" cx="121" cy="356" r="1.5"/>
+<circle class="cad-detail" cx="143" cy="356" r="1.5"/>
+</g>
+</g>
+
+<!-- 2. Right Swerve Drive Module -->
+<g class="bot-part bot-swerve-r">
+<rect class="cad-thin" x="330" y="280" width="14" height="26" rx="2"/>
+<rect class="cad-thin" x="348" y="274" width="18" height="32" rx="2"/>
+<line class="cad-detail" x1="348" y1="282" x2="366" y2="282"/>
+<rect class="cad-main" x="320" y="306" width="56" height="16" rx="2"/>
+<path class="cad-main" d="M328,322 L368,322 L372,356 L324,356 Z"/>
+<circle class="cad-wheel-outer" cx="348" cy="356" r="24"/>
+<circle class="cad-thin" cx="348" cy="356" r="17"/>
+<g class="bot-wheel-r">
+<circle class="cad-accent" cx="348" cy="356" r="6"/>
+<line class="cad-detail" x1="348" y1="339" x2="348" y2="373"/>
+<line class="cad-detail" x1="331" y1="356" x2="365" y2="356"/>
+<circle class="cad-detail" cx="348" cy="345" r="1.5"/>
+<circle class="cad-detail" cx="348" cy="367" r="1.5"/>
+<circle class="cad-detail" cx="337" cy="356" r="1.5"/>
+<circle class="cad-detail" cx="359" cy="356" r="1.5"/>
+</g>
+</g>
+
+<!-- 3. Extruded Aluminum 2x1 Perimeter Frame & Gusseted Bellypan -->
+<g class="bot-part bot-chassis">
+<rect class="cad-main" x="106" y="306" width="268" height="24" rx="2"/>
+<line class="cad-detail" x1="106" y1="312" x2="374" y2="312"/>
+<line class="cad-detail" x1="106" y1="324" x2="374" y2="324"/>
+<!-- Weight-saving CNC truss pockets -->
+<polygon class="cad-pocket" points="166,313 196,313 190,323 172,323"/>
+<polygon class="cad-pocket" points="204,313 234,313 228,323 210,323"/>
+<polygon class="cad-pocket" points="246,313 276,313 270,323 252,323"/>
+<polygon class="cad-pocket" points="284,313 314,313 308,323 290,323"/>
+<!-- Rivet bolt pattern -->
+<circle class="cad-rivet" cx="116" cy="318" r="1.6"/>
+<circle class="cad-rivet" cx="160" cy="318" r="1.6"/>
+<circle class="cad-rivet" cx="240" cy="318" r="1.6"/>
+<circle class="cad-rivet" cx="320" cy="318" r="1.6"/>
+<circle class="cad-rivet" cx="364" cy="318" r="1.6"/>
+</g>
+
+<!-- 4. Bellypan Electronics, 12V Battery & RoboRIO 2.0 -->
+<g class="bot-part bot-core">
+<!-- 12V FRC Battery box & hold-down strap -->
+<rect class="cad-main" x="166" y="264" width="54" height="42" rx="2"/>
+<line class="cad-accent-thin" x1="166" y1="274" x2="220" y2="274"/>
+<line class="cad-detail" x1="193" y1="264" x2="193" y2="306"/>
+<rect class="cad-thin" x="174" y="259" width="8" height="5"/>
+<rect class="cad-thin" x="204" y="259" width="8" height="5"/>
+<!-- RoboRIO 2.0 & PDH board -->
+<rect class="cad-main" x="228" y="276" width="86" height="30" rx="2"/>
+<rect class="cad-emerald" x="236" y="284" width="28" height="14" rx="1"/>
+<line class="cad-detail" x1="272" y1="286" x2="306" y2="286"/>
+<line class="cad-detail" x1="272" y1="291" x2="306" y2="291"/>
+<line class="cad-detail" x1="272" y1="296" x2="298" y2="296"/>
+<circle class="cad-emerald-dot" cx="242" cy="291" r="2"/>
+</g>
+
+<!-- 5. 3-Stage Cascading Aluminum Elevator Tower + Rear A-Frame Strut -->
+<g class="bot-part bot-elevator">
+<!-- Base mounting gusset plates -->
+<polygon class="cad-thin" points="196,306 218,306 218,274 204,274"/>
+<polygon class="cad-thin" points="260,306 282,306 274,274 260,274"/>
+<!-- Angled rear diagonal support strut -->
+<line class="cad-main" x1="142" y1="306" x2="218" y2="152"/>
+<line class="cad-thin" x1="150" y1="306" x2="218" y2="168"/>
+<!-- Outer & inner telescoping extrusion masts -->
+<rect class="cad-main" x="218" y="84" width="12" height="222" rx="1"/>
+<rect class="cad-main" x="248" y="84" width="12" height="222" rx="1"/>
+<rect class="cad-thin" x="231" y="70" width="16" height="218" rx="1"/>
+<!-- Top bearing block & pulley -->
+<rect class="cad-main" x="214" y="70" width="50" height="14" rx="2"/>
+<circle class="cad-accent" cx="239" cy="77" r="4"/>
+<!-- Cross-bracing & rigging lines -->
+<line class="cad-detail" x1="230" y1="106" x2="248" y2="128"/>
+<line class="cad-detail" x1="248" y1="106" x2="230" y2="128"/>
+<line class="cad-detail" x1="230" y1="146" x2="248" y2="168"/>
+<line class="cad-detail" x1="248" y1="146" x2="230" y2="168"/>
+<line class="cad-detail" x1="230" y1="186" x2="248" y2="208"/>
+<line class="cad-detail" x1="248" y1="186" x2="230" y2="208"/>
+<line class="cad-detail" x1="230" y1="226" x2="248" y2="248"/>
+<line class="cad-detail" x1="248" y1="226" x2="230" y2="248"/>
+<!-- Elevator carriage block -->
+<rect class="cad-main" x="210" y="138" width="58" height="32" rx="2"/>
+<circle class="cad-accent" cx="220" cy="146" r="2.2"/>
+<circle class="cad-accent" cx="258" cy="146" r="2.2"/>
+<circle class="cad-accent" cx="220" cy="162" r="2.2"/>
+<circle class="cad-accent" cx="258" cy="162" r="2.2"/>
+</g>
+
+<!-- 6. Over-the-Bumper Pivoting Roller Intake -->
+<g class="bot-part bot-intake">
+<!-- Pivot bracket & parallel linkage arms -->
+<path class="cad-main" d="M314,296 L358,248 L398,266 L388,300 L340,288 Z"/>
+<line class="cad-thin" x1="316" y1="286" x2="354" y2="246"/>
+<circle class="cad-accent" cx="318" cy="296" r="4"/>
+<!-- Compliant intake rollers -->
+<g class="bot-roller">
+<circle class="cad-main" cx="386" cy="278" r="14"/>
+<circle class="cad-emerald" cx="386" cy="278" r="6"/>
+<line class="cad-detail" x1="386" y1="266" x2="386" y2="290"/>
+<line class="cad-detail" x1="374" y1="278" x2="398" y2="278"/>
+</g>
+<circle class="cad-thin" cx="358" cy="260" r="7"/>
+<line class="cad-detail" x1="358" y1="253" x2="386" y2="264"/>
+<line class="cad-detail" x1="358" y1="267" x2="386" y2="292"/>
+</g>
+
+<!-- 7. Wristed End-Effector / Scoring Manipulator Arm -->
+<g class="bot-part bot-arm">
+<!-- Pivot gearbox hub -->
+<circle class="cad-main" cx="226" cy="154" r="11"/>
+<circle class="cad-accent" cx="226" cy="154" r="4"/>
+<!-- Cantilevered carbon sideplate arm -->
+<path class="cad-main" d="M222,145 L154,102 L144,116 L216,161 Z"/>
+<line class="cad-detail" x1="158" y1="112" x2="214" y2="148"/>
+<!-- Dual-roller scoring head -->
+<path class="cad-main" d="M104,88 L164,78 L174,120 L114,128 Z"/>
+<line class="cad-accent-thin" x1="110" y1="96" x2="164" y2="87"/>
+<g class="bot-flywheel">
+<circle class="cad-main" cx="128" cy="108" r="11"/>
+<circle class="cad-emerald" cx="128" cy="108" r="4.5"/>
+<line class="cad-detail" x1="128" y1="98" x2="128" y2="118"/>
+<line class="cad-detail" x1="118" y1="108" x2="138" y2="108"/>
+</g>
+<circle class="cad-thin" cx="156" cy="103" r="8"/>
+<circle class="cad-detail" cx="156" cy="103" r="2.5"/>
+</g>
+
+<!-- 8. Official FRC Bumpers (Clean Cross-Hatched Crimson Technical Elevation) -->
+<g class="bot-part bot-bumpers">
+<path class="cad-bumper" d="M94,302 L386,302 L392,308 L392,340 L386,346 L94,346 L88,340 L88,308 Z"/>
+<line class="cad-bumper-trim" x1="94" y1="308" x2="386" y2="308"/>
+<line class="cad-bumper-trim" x1="94" y1="340" x2="386" y2="340"/>
+<line class="cad-detail" x1="112" y1="302" x2="112" y2="346"/>
+<line class="cad-detail" x1="368" y1="302" x2="368" y2="346"/>
+<text class="bumper-text" x="240" y="331" text-anchor="middle">{{ page.site.team_number }}</text>
+</g>
+</svg>
+</div>
+</div>
+<dl class="hero-stats">
+{% for stat in page.t.home.hero_stats %}
+<div class="hero-stat">
+<dt>{{ stat.label }}</dt>
+<dd>{{ stat.value }}</dd>
+</div>
+{% endfor %}
+</dl>
 </div>
 </section>
 <section class="highlights wrap">
-<ul class="highlight-list">
+<ol class="highlight-list">
 {% for h in page.t.home.highlights %}
-<li class="highlight">
+<li class="highlight reveal">
 <h2>{{ h.title }}</h2>
 <p>{{ h.body }}</p>
 </li>
 {% endfor %}
-</ul>
+</ol>
 </section>
-<section class="about-frc wrap split">
+<section class="about-frc wrap split reveal">
 <h2>{{ page.t.home.what_is_frc_title }}</h2>
 <p>{{ page.t.home.what_is_frc_body }}</p>
 </section>
-<section class="cta cta-sponsor">
+<section class="cta cta-sponsor reveal">
 <div class="wrap split">
 <h2>{{ page.t.home.sponsor_cta_title }}</h2>
 <div>
@@ -31,7 +242,7 @@
 </div>
 </div>
 </section>
-<section class="cta cta-instagram wrap split">
+<section class="cta cta-instagram wrap split reveal">
 <h2>{{ page.t.home.instagram_cta_title }}</h2>
 <div>
 <p>{{ page.t.home.instagram_cta_body }}</p>

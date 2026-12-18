@@ -1,8 +1,12 @@
 # Team-wide facts used on every page. See content/README.md.
 team_number = 12401
 team_name = "Placeholder"
+city_en = "Casablanca"
+city_fr = "Casablanca"
 country_en = "Morocco"
 country_fr = "Maroc"
+school_en = "Casablanca American School"
+school_fr = "Casablanca American School"
 instagram_url = "https://www.instagram.com/[TODO-handle]"
 instagram_handle = "@[TODO: instagram handle]"
 contact_email = "[TODO: contact@example.com]"

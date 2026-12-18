@@ -652,3 +652,40 @@ async fn external_links_have_noreferrer_and_brochure_has_download() {
         }
     }
 }
+
+#[tokio::test]
+async fn home_and_footer_show_cas_affiliation_and_hero_stats() {
+    let state = test_state();
+    for path in ["/fr/", "/en/"] {
+        let (status, _, body) = get(app(state.clone()), path).await;
+        assert_eq!(status, 200, "{path}");
+        assert!(
+            body.contains("Casablanca American School"),
+            "{path}: expected Casablanca American School affiliation"
+        );
+        assert!(
+            body.contains("class=\"hero-stats\""),
+            "{path}: expected hero stats strip"
+        );
+        assert_eq!(
+            body.matches("class=\"hero-stat\"").count(),
+            4,
+            "{path}: expected 4 hero stat items"
+        );
+        assert!(
+            body.contains("class=\"hero-backdrop\""),
+            "{path}: expected animated zellige hero backdrop"
+        );
+        for cls in [
+            "class=\"frc-robot\"",
+            "bot-chassis",
+            "bot-bumpers",
+            "bot-elevator",
+            "bot-arm",
+            "bot-intake",
+            "bot-callouts",
+        ] {
+            assert!(body.contains(cls), "{path}: expected robot SVG part {cls}");
+        }
+    }
+}

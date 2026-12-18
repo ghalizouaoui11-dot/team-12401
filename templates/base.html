@@ -26,8 +26,8 @@
 <meta name="twitter:card" content="summary_large_image">
 {% endif %}
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/static/fonts/big-shoulders-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/static/fonts/lexend-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/chakra-petch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/css/site.css?v={{ page.asset_version }}">
 </head>
 <body>
@@ -53,13 +53,16 @@
 </main>
 <footer class="site-footer">
 <div class="wrap site-footer-inner">
+<div class="footer-identity">
 <p class="footer-brand" aria-hidden="true"><span class="brand-number">{{ page.site.team_number }}</span> <span class="brand-name">{{ page.site.team_name }}</span></p>
+<p class="footer-affiliation">{{ page.t.footer.affiliation }}</p>
+</div>
 <ul class="footer-links">
 <li>{{ page.t.footer.instagram }}: <a href="{{ page.site.instagram_url }}" rel="noopener noreferrer" target="_blank">{{ page.site.instagram_handle }}<span class="sr-only"> ({{ page.t.meta.new_tab_hint }})</span></a></li>
 <li>{{ page.t.footer.contact }}: <a href="mailto:{{ page.site.contact_email }}">{{ page.site.contact_email }}</a></li>
 </ul>
 <p class="first-attribution">{{ page.t.footer.first_attribution }}</p>
-<p class="copyright">&copy; {{ page.year }} {{ page.site.team_number }} {{ page.site.team_name }}, {{ page.country() }}. {{ page.t.footer.rights }}</p>
+<p class="copyright">&copy; {{ page.year }} {{ page.site.team_number }} {{ page.site.team_name }}, {{ page.location() }}. {{ page.t.footer.rights }}</p>
 </div>
 </footer>
 </body>

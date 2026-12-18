@@ -19,6 +19,7 @@ const CORE_STATIC_ASSETS: [&str; 4] = [
     "favicon.svg",
 ];
 const HIGHLIGHT_COUNT: usize = 3;
+const HERO_STAT_COUNT: usize = 4;
 
 #[derive(Debug)]
 pub enum ContentError {
@@ -67,8 +68,12 @@ impl std::error::Error for ContentError {
 pub struct Site {
     pub team_number: u32,
     pub team_name: String,
+    pub city_en: String,
+    pub city_fr: String,
     pub country_en: String,
     pub country_fr: String,
+    pub school_en: String,
+    pub school_fr: String,
     pub instagram_url: String,
     pub instagram_handle: String,
     pub contact_email: String,
@@ -201,10 +206,20 @@ pub struct Highlight {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct HeroStat {
+    pub value: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct HomeStrings {
     pub hero_kicker: String,
     pub hero_title: String,
     pub hero_subtitle: String,
+    pub hero_secondary_button: String,
+    pub robot_stage_label: String,
+    pub hero_stats: Vec<HeroStat>,
     pub what_is_frc_title: String,
     pub what_is_frc_body: String,
     pub sponsor_cta_title: String,
@@ -295,6 +310,7 @@ pub struct Thanks {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Footer {
+    pub affiliation: String,
     pub instagram: String,
     pub contact: String,
     pub first_attribution: String,
@@ -429,7 +445,7 @@ impl Content {
     }
 
     /// Dotted paths (prefixed by file name) of every value still containing `[TODO`
-    /// (case-insensitive) plus a working `team_name = "Placeholder"`.
+    /// (case-insensitive). `"Placeholder"` is the team's real official name and is not flagged.
     pub fn todo_placeholders(&self) -> Vec<String> {
         let mut found = Vec::new();
         for (file, value) in self.files() {
@@ -438,12 +454,6 @@ impl Content {
                     found.push(format!("{file}: {path}"));
                 }
             });
-        }
-        if self.site.team_name.eq_ignore_ascii_case("placeholder") {
-            let entry = "site.toml: team_name".to_string();
-            if !found.contains(&entry) {
-                found.push(entry);
-            }
         }
         found
     }
@@ -474,6 +484,12 @@ impl Content {
             if n != HIGHLIGHT_COUNT {
                 problems.push(format!(
                     "{file}: home.highlights must have exactly {HIGHLIGHT_COUNT} entries (found {n})"
+                ));
+            }
+            let stats = strings.home.hero_stats.len();
+            if stats != HERO_STAT_COUNT {
+                problems.push(format!(
+                    "{file}: home.hero_stats must have exactly {HERO_STAT_COUNT} entries (found {stats})"
                 ));
             }
             if strings.team.achievements.is_empty() {
@@ -891,11 +907,11 @@ mod tests {
     }
 
     #[test]
-    fn todo_placeholders_flags_working_team_name() {
+    fn placeholder_team_name_is_official_and_not_flagged() {
         let c = Content::load(&repo("content"), &repo("static")).unwrap();
         let todos = c.todo_placeholders();
         assert!(
-            todos.iter().any(|p| p == "site.toml: team_name"),
+            !todos.iter().any(|p| p == "site.toml: team_name"),
             "{todos:?}"
         );
     }
