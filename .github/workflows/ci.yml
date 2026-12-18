@@ -1,5 +1,12 @@
 name: CI
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 on:
   push:
     branches: [main]
@@ -8,20 +15,22 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.100.1"
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
       - name: Format
         run: cargo fmt --check
       - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
-        run: cargo test
+        run: cargo test --locked
       - name: Release build
-        run: cargo build --release
+        run: cargo build --release --locked
 
   docker:
     runs-on: ubuntu-latest
@@ -49,30 +58,53 @@ jobs:
           trap cleanup EXIT
 
           docker run -d --name site -p 8080:8080 \
+            --health-interval=2s \
+            --health-start-period=1s \
             -e MAIL_MODE=log \
             -e BASE_URL="$base" \
             -e FORM_SECRET=ci-smoke-test-secret-0123456789abcdef \
             team12401
 
-          echo "Waiting for /healthz"
+          echo "Waiting for container to become healthy"
           ready=0
           for _ in $(seq 1 30); do
-            if curl -fsS "$base/healthz" >/dev/null 2>&1; then ready=1; break; fi
+            running=$(docker inspect -f '{{.State.Running}}' site)
+            if [ "$running" != "true" ]; then
+              echo "container exited unexpectedly (State.Running=$running)"
+              exit 1
+            fi
+            health=$(docker inspect -f '{{.State.Health.Status}}' site)
+            if [ "$health" = "healthy" ]; then
+              ready=1
+              break
+            fi
             sleep 1
           done
-          [ "$ready" = 1 ] || { echo "server did not become healthy in 30s"; exit 1; }
+          [ "$ready" = 1 ] || { echo "container did not become healthy in 30s (last status: ${health:-unknown})"; exit 1; }
 
           echo "Root redirects to the default language"
           code=$(curl -s -o /dev/null -w '%{http_code}' "$base/")
           location=$(curl -s -o /dev/null -w '%{redirect_url}' "$base/")
-          [ "$code" = 303 ] || { echo "GET / returned $code, expected 303"; exit 1; }
+          [ "$code" = 302 ] || { echo "GET / returned $code, expected 302"; exit 1; }
           [ "$location" = "$base/fr/" ] || { echo "GET / redirected to $location"; exit 1; }
 
-          echo "Pages return 200"
-          for path in /fr/ /en/ /fr/team /en/sponsors; do
+          echo "Pages and static assets return 200"
+          for path in \
+            /fr/ /en/ /fr/team /en/sponsors \
+            /robots.txt \
+            /static/css/site.css \
+            /static/fonts/lexend-latin-400-normal.woff2 \
+            /static/img/og.png \
+            /static/docs/sponsorship-en.pdf; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "$base$path")
             [ "$code" = 200 ] || { echo "GET $path returned $code"; exit 1; }
           done
+
+          echo "Asset version is computed (not fallback zero hash)"
+          home_fr=$(curl -fsS "$base/fr/")
+          case "$home_fr" in
+            *"?v=0000000000"*) echo "/fr/ contains fallback asset version ?v=0000000000"; exit 1 ;;
+          esac
 
           echo "Sitemap and security headers"
           sitemap=$(curl -fsS "$base/sitemap.xml")
@@ -91,7 +123,7 @@ jobs:
           # sed (not head) reads the whole input, so pipefail never sees a SIGPIPE.
           token=$(printf '%s' "$page" | { grep -o 'name="token" value="[^"]*"' || true; } | sed -n '1s/.*value="\([^"]*\)"/\1/p')
           [ -n "$token" ] || { echo "no form token found on /en/sponsors"; exit 1; }
-          interest=$(printf '%s' "$page" | { grep -o '<option value="[^"]*"' || true; } | sed -n '1s/.*value="\([^"]*\)"/\1/p')
+          interest=$(printf '%s' "$page" | { grep -o '<option value="[^"]\+"' || true; } | sed -n '1s/.*value="\([^"]*\)"/\1/p')
           [ -n "$interest" ] || { echo "no tier option found"; exit 1; }
           sleep 4
           result=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -X POST "$base/en/sponsors/contact" \
@@ -101,13 +133,17 @@ jobs:
             --data-urlencode "phone=" \
             --data-urlencode "interest=$interest" \
             --data-urlencode "message=Automated deployment smoke test message." \
-            --data-urlencode "website=" \
+            --data-urlencode "extra_info=" \
             --data-urlencode "token=$token")
           [ "$result" = "303 $base/en/sponsors/thanks" ] \
             || { echo "POST returned '$result', expected '303 $base/en/sponsors/thanks'"; exit 1; }
-          logs=$(docker logs site 2>&1)
-          case "$logs" in
-            *"$org"*) ;;
-            *) echo "submitted organisation not found in container log"; exit 1 ;;
-          esac
+          found=0
+          for _ in $(seq 1 6); do
+            logs=$(docker logs site 2>&1)
+            case "$logs" in
+              *"$org"*) found=1; break ;;
+            esac
+            sleep 0.5
+          done
+          [ "$found" = 1 ] || { echo "submitted organisation not found in container log"; exit 1; }
           echo "Smoke test passed"

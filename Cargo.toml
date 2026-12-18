@@ -2,6 +2,7 @@
 name = "team12401"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.100"
 
 [dependencies]
 askama = "0.16.1"
@@ -13,7 +14,7 @@ lettre = { version = "0.11.26", default-features = false, features = ["tokio1", 
 serde = { version = "1.0.230", features = ["derive"] }
 sha2 = "0.11.3"
 thiserror = "2.0.21"
-tokio = { version = "1.54.2", features = ["full"] }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "net", "signal", "time"] }
 toml = "1.2.3"
 tower-http = { version = "0.7.1", features = ["fs", "compression-gzip", "compression-br", "set-header", "trace"] }
 tracing = "0.1.45"

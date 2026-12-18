@@ -37,7 +37,7 @@ Unit tests inside `src/` can use `crate::state::test_state()` (only compiled for
 
 1. Add the route, template and view function as for the existing pages.
 2. Add it to the `cases` list in `pages_render_in_both_languages` and the `paths` list in `no_page_has_inline_script_or_style_in_either_language` (`tests/pages.rs`), and to `CONTENT_PAGES` in `tests/workflows.rs` (language switch journey).
-3. If it should be indexed, add its suffix to `PAGES` in `src/routes/seo.rs`; update the expected URL list in `sitemap_lists_exactly_the_six_indexable_urls_with_alternates`. The workflow `sitemap_urls_all_resolve_and_match_their_canonical` then checks the new URL automatically, and the crawl test follows any link to it.
+3. If it should be indexed, add its suffix to `PAGES` in `src/routes/seo.rs`; update the expected URL list and count in `sitemap_lists_exactly_the_six_indexable_urls_with_alternates` (`src/routes/seo.rs`), `robots_and_sitemap` (`tests/pages.rs`), and `sitemap_urls_all_resolve_and_match_their_canonical` (`tests/workflows.rs`). The crawl test then follows any link to it automatically.
 
 ### Adding a content key
 
@@ -49,8 +49,8 @@ Unit tests inside `src/` can use `crate::state::test_state()` (only compiled for
 
 `.github/workflows/ci.yml`, on pushes to `main` and on every pull request:
 
-- **check**: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo build --release`.
-- **docker**: builds the image, then runs it as a deployment smoke test (`MAIL_MODE=log`): waits for `/healthz`, checks that `/` redirects to `/fr/`, that the main pages return 200, that the sitemap and a security header are present, then submits the contact form with a real token (after waiting past the minimum fill time) and checks the redirect to the thanks page and that the message shows up in `docker logs`. Container logs are printed when any step fails, and the container is always removed.
+- **check**: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`, `cargo build --release --locked`.
+- **docker**: builds the image, then runs it as a deployment smoke test (`MAIL_MODE=log`): waits for the container `HEALTHCHECK` on `/healthz` to report `healthy`, checks that `/` redirects (`302`) to `/fr/`, that the main pages, `/robots.txt`, and static assets return `200`, that the asset version hash is computed, that the sitemap and a security header are present, then submits the contact form with a real token (after waiting past the minimum fill time) and checks the redirect to the thanks page and that the message shows up in `docker logs`. Container logs are printed when any step fails, and the container is always removed.
 
 To reproduce the smoke test locally: `docker build -t team12401 .`, then run the container with the same `-e` flags as in the workflow and use `curl`.
 

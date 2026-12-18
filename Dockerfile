@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM rust:1-slim-bookworm AS builder
+FROM rust:1.100-slim-bookworm AS builder
 WORKDIR /app
 
 # Build dependencies first against a dummy crate so this layer is cached
@@ -33,5 +33,5 @@ USER app
 ENV MAIL_MODE=smtp PORT=8080
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD curl -fsS "http://127.0.0.1:${PORT}/healthz" || exit 1
+    CMD curl -fsS -o /dev/null "http://127.0.0.1:${PORT:-8080}/healthz" || exit 1
 CMD ["/app/team12401"]
