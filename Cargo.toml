@@ -1,0 +1,29 @@
+[package]
+name = "team12401"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+askama = "0.16.1"
+async-trait = "0.1.92"
+axum = "0.8.9"
+hex = "0.4.3"
+hmac = "0.13.0"
+lettre = { version = "0.11.26", default-features = false, features = ["tokio1", "tokio1-rustls-tls", "smtp-transport", "builder", "hostname"] }
+serde = { version = "1.0.230", features = ["derive"] }
+sha2 = "0.11.3"
+thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["full"] }
+toml = "1.2.3"
+tower-http = { version = "0.7.1", features = ["fs", "compression-gzip", "compression-br", "set-header", "trace"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

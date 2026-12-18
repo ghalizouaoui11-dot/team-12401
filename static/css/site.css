@@ -1,0 +1,1126 @@
+/* Team 12401 — site stylesheet.
+ *
+ * Direction: an FRC robot pit in Morocco. Majorelle blue (and the blue
+ * alliance), saffron like the bumper stripes and safety markings, a deep
+ * indigo "night" for the bold bands, and brushed-aluminium grey for the page.
+ * One zellige star tile (img/pattern.svg) is the only ornament, used on the
+ * home hero and the footer.
+ *
+ * Layout uses logical properties only (inline/block, start/end) so a
+ * right-to-left language can be added later without rewriting the CSS.
+ */
+
+/* ---------------------------------------------------------------------------
+ * Theme tokens: change these to the team's real colours.
+ * Every text/background pair in use has a contrast ratio of at least 4.5:1;
+ * re-check with a contrast checker after changing a colour.
+ * ------------------------------------------------------------------------ */
+:root {
+  --color-bg: #ecedf2;               /* aluminium: page background */
+  --color-surface: #ffffff;          /* panels, cards, form */
+  --color-text: #16133f;             /* indigo ink: body text */
+  --color-muted: #4b4f66;            /* secondary text */
+  --color-primary: #6050dc;          /* Majorelle blue: links, buttons, bands */
+  --color-primary-contrast: #ffffff; /* text on --color-primary */
+  --color-accent: #f4b223;           /* saffron: stripes, accent buttons, links on night */
+  --color-error: #b42318;
+  --color-night: #16133f;            /* dark bands: hero, page intros, footer */
+  --color-night-text: #c9cbea;       /* secondary text on --color-night */
+  --color-line: #7a7f96;             /* input borders (3:1 non-text contrast) */
+  --color-error-bg: #fdecea;
+
+  --font-display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --font-body: "Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius: 0.5rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+
+  --focus: var(--color-primary);
+  --measure: 65ch;
+  --stripe: 0.5rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * Fonts: two OFL families from Fontsource, self-hosted WOFF2, Latin and
+ * Latin Extended subsets. Licences are in static/fonts/LICENSE-*.txt.
+ * ------------------------------------------------------------------------ */
+@font-face {
+  font-family: "Big Shoulders Display";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/big-shoulders-display-latin-800-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Big Shoulders Display";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/big-shoulders-display-latin-ext-800-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/lexend-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/lexend-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/lexend-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/lexend-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------------------------------------------------------------------------
+ * Base
+ * ------------------------------------------------------------------------ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+}
+
+main {
+  flex: 1;
+  padding-block-end: var(--space-6);
+}
+
+h1,
+h2,
+h3 {
+  margin-block: 0 var(--space-3);
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.75rem, 2rem + 4vw, 4.5rem);
+}
+
+h2 {
+  font-size: clamp(2rem, 1.6rem + 2vw, 3rem);
+}
+
+h3 {
+  font-size: 1.75rem;
+}
+
+p,
+ul {
+  margin-block: 0 var(--space-3);
+}
+
+p {
+  max-inline-size: var(--measure);
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 0.16em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.wrap {
+  inline-size: min(100% - 2.5rem, 72rem);
+  margin-inline: auto;
+}
+
+.section {
+  margin-block-start: var(--space-6);
+}
+
+.lead {
+  font-size: 1.1875rem;
+}
+
+.actions {
+  margin-block: var(--space-4) 0;
+}
+
+/* Honeypot: hidden from people, still in the form for bots. */
+.hp {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: -9999px;
+  z-index: 10;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-accent);
+  color: var(--color-night);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  inset-inline-start: var(--space-2);
+  outline-color: var(--color-night);
+}
+
+/* ---------------------------------------------------------------------------
+ * Buttons: machined plates with chamfered corners where supported.
+ * ------------------------------------------------------------------------ */
+.button {
+  display: inline-block;
+  padding-block: 0.8rem;
+  padding-inline: var(--space-4);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  corner-shape: bevel;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-night);
+  border-color: var(--color-night);
+}
+
+.button-accent {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-night);
+}
+
+.button-accent:hover {
+  background: var(--color-surface);
+  border-color: var(--color-surface);
+}
+
+.button-ghost {
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.button-ghost:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+/* ---------------------------------------------------------------------------
+ * Header and navigation. The menu is a <details> element: it collapses on
+ * phones without JavaScript and is always open on wide screens.
+ * ------------------------------------------------------------------------ */
+.site-header {
+  position: relative;
+  z-index: 5;
+  background: var(--color-surface);
+  border-block-end: 1px solid var(--color-line);
+}
+
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 4rem;
+}
+
+.brand,
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.brand {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  margin-inline-end: auto;
+}
+
+/* The team number as a bumper plate. */
+.brand-number {
+  padding: 0.3rem 0.55rem 0.25rem;
+  border-radius: 0.375rem;
+  corner-shape: bevel;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  border-block-end: 0.25rem solid var(--color-accent);
+}
+
+.site-nav ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a,
+.lang-switch {
+  display: block;
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-nav a {
+  padding-block: var(--space-3);
+  padding-inline: 1.25rem;
+}
+
+.site-nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 0.25rem;
+  text-underline-offset: 0.4rem;
+}
+
+.site-nav a:hover {
+  color: var(--color-primary);
+}
+
+.nav-menu summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+/* Small phones: the button shows only its icon; the label stays for screen readers. */
+@media (max-width: 29.99rem) {
+  .site-header-inner {
+    gap: var(--space-2);
+  }
+
+  .nav-menu summary {
+    inline-size: 2.75rem;
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .nav-menu-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.nav-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Three bars, drawn with gradients. */
+.nav-menu summary::before {
+  content: "";
+  inline-size: 1.125rem;
+  block-size: 0.875rem;
+  background:
+    linear-gradient(currentColor 0 0) 0 0 / 100% 2px no-repeat,
+    linear-gradient(currentColor 0 0) 0 50% / 100% 2px no-repeat,
+    linear-gradient(currentColor 0 0) 0 100% / 100% 2px no-repeat;
+}
+
+.nav-menu[open] summary {
+  background: var(--color-text);
+  color: var(--color-surface);
+}
+
+.nav-menu[open] ul {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  background: var(--color-surface);
+  border-block: 1px solid var(--color-line);
+  box-shadow: 0 1rem 2rem rgb(22 19 63 / 0.18);
+}
+
+.nav-menu[open] li + li {
+  border-block-start: 1px solid var(--color-bg);
+}
+
+.lang-switch {
+  min-block-size: 2.75rem;
+  display: flex;
+  align-items: center;
+  padding-inline: var(--space-2);
+  color: var(--color-primary);
+}
+
+.lang-switch:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 48rem) {
+  .site-header-inner {
+    min-block-size: 4.5rem;
+  }
+
+  .brand,
+  .footer-brand {
+    font-size: 1.75rem;
+  }
+}
+
+/* Wide screens: show the links and hide the Menu button. Guarded by
+ * @supports so a browser that cannot open closed <details> content keeps
+ * the working button instead of losing the navigation. */
+@supports selector(::details-content) {
+  @media (min-width: 48rem) {
+    .nav-menu summary {
+      display: none;
+    }
+
+    .nav-menu::details-content {
+      content-visibility: visible;
+    }
+
+    .site-nav ul,
+    .nav-menu[open] ul {
+      position: static;
+      flex-direction: row;
+      gap: var(--space-1);
+      background: none;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .nav-menu[open] li + li {
+      border: 0;
+    }
+
+    .site-nav a {
+      padding-inline: var(--space-3);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Dark bands: home hero and the intro of the other pages.
+ * ------------------------------------------------------------------------ */
+.hero,
+.page-intro {
+  --focus: var(--color-accent);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--color-night);
+  color: var(--color-surface);
+}
+
+.page-intro {
+  border-block-end: var(--stripe) solid var(--color-accent);
+}
+
+.hero a:not(.button),
+.page-intro a {
+  color: var(--color-accent);
+}
+
+.hero .lead,
+.page-intro .lead {
+  color: var(--color-night-text);
+}
+
+.hero {
+  padding-block: var(--space-6) calc(var(--space-6) + var(--space-3));
+}
+
+/* The zellige tile, strongest at the inline end and fading towards the text. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("../img/pattern.svg") 100% 0 / 176px 176px;
+  opacity: 0.6;
+  -webkit-mask-image: linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.5) 35%, transparent 75%);
+  mask-image: linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.5) 35%, transparent 75%);
+}
+
+.hero h1 {
+  max-inline-size: 13ch;
+  margin-block-end: var(--space-4);
+  font-size: clamp(3.25rem, 1.5rem + 9vw, 7.5rem);
+  line-height: 0.92;
+}
+
+.kicker {
+  display: inline-block;
+  margin-block-end: var(--space-4);
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--stripe) solid var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.page-intro {
+  padding-block: var(--space-5);
+}
+
+.page-intro h1 {
+  max-inline-size: 18ch;
+}
+
+.page-intro .lead {
+  margin-block-end: 0;
+}
+
+/* The saffron bumper stripe under the hero. */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: var(--stripe);
+  background: var(--color-accent);
+  transform-origin: 0 50%;
+}
+
+/* The one orchestrated moment: the stripe runs out and the tile fades in. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero::after {
+    animation: stripe-run 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+  }
+
+  .hero::before {
+    animation: tile-in 1.2s ease-out both;
+  }
+}
+
+@keyframes stripe-run {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes tile-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Home
+ * ------------------------------------------------------------------------ */
+.highlights {
+  margin-block-start: calc(var(--space-5) * -1);
+  position: relative;
+}
+
+.highlight-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlight {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-block-start: var(--stripe) solid var(--color-primary);
+}
+
+.highlight h2 {
+  font-size: 1.75rem;
+  margin-block-end: var(--space-2);
+}
+
+.highlight p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.split {
+  display: grid;
+  gap: var(--space-3) var(--space-5);
+  align-items: start;
+}
+
+.about-frc {
+  margin-block-start: var(--space-6);
+}
+
+.cta {
+  margin-block-start: var(--space-6);
+}
+
+.cta-sponsor {
+  --focus: var(--color-surface);
+  padding-block: var(--space-5);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.cta-sponsor h2 {
+  font-size: clamp(2.5rem, 1.75rem + 4vw, 4.5rem);
+}
+
+.cta-sponsor .actions,
+.cta-instagram .actions {
+  margin-block-start: var(--space-3);
+}
+
+@media (min-width: 48rem) {
+  .highlight-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .split > h2 {
+    margin: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Team
+ * ------------------------------------------------------------------------ */
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-4) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person img {
+  inline-size: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  margin-block-end: var(--space-2);
+  border-radius: var(--radius);
+  corner-shape: bevel;
+  border-block-end: var(--stripe) solid var(--color-primary);
+  background: var(--color-surface);
+}
+
+.person p {
+  margin: 0;
+}
+
+.person-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.375rem;
+  line-height: 1.1;
+}
+
+.person-role {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.pair {
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 48rem) {
+  .people {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--space-5) var(--space-4);
+  }
+
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Lists with a small zellige diamond as the marker. */
+.marked-list {
+  padding: 0;
+  list-style: none;
+}
+
+.marked-list li {
+  position: relative;
+  padding-inline-start: 1.5rem;
+  margin-block-end: var(--space-2);
+}
+
+.marked-list li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.15rem;
+  inset-block-start: 0.5em;
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  background: var(--color-accent);
+  outline: 2px solid var(--color-night);
+  rotate: 45deg;
+}
+
+/* ---------------------------------------------------------------------------
+ * Sponsors
+ * ------------------------------------------------------------------------ */
+.tiers {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Tiers are a ladder: a four-step gauge shows each tier's level. */
+.tier {
+  --level: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  corner-shape: bevel;
+}
+
+.tier:nth-child(2) {
+  --level: 2;
+}
+
+.tier:nth-child(3) {
+  --level: 3;
+}
+
+.tier:nth-child(n + 4),
+.tier:last-child {
+  --level: 4;
+}
+
+.tier::before {
+  content: "";
+  inline-size: 6rem;
+  block-size: 0.5rem;
+  margin-block-end: var(--space-3);
+  background: linear-gradient(to right, var(--color-accent) calc(var(--level) * 25%), var(--color-bg) 0);
+  -webkit-mask-image: repeating-linear-gradient(to right, #000 0 calc(25% - 3px), transparent 0 25%);
+  mask-image: repeating-linear-gradient(to right, #000 0 calc(25% - 3px), transparent 0 25%);
+}
+
+.tier h3 {
+  margin-block-end: var(--space-1);
+}
+
+.price {
+  margin-block-end: var(--space-3);
+  color: var(--color-primary);
+  font-weight: 700;
+  font-size: 1.1875rem;
+}
+
+.tier .marked-list {
+  margin: 0;
+}
+
+.tier:last-child {
+  --focus: var(--color-accent);
+  background: var(--color-night);
+  color: var(--color-surface);
+}
+
+.tier:last-child .price {
+  color: var(--color-accent);
+}
+
+.tier:last-child .marked-list li::before {
+  outline-color: var(--color-surface);
+}
+
+@media (min-width: 40rem) {
+  .tiers {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .tiers {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* An empty logo slot that invites the first sponsor. */
+.empty-slot {
+  max-inline-size: none;
+  padding: var(--space-5) var(--space-4);
+  border: 2px dashed var(--color-line);
+  border-radius: var(--radius);
+  color: var(--color-muted);
+  font-size: 1.1875rem;
+  text-align: center;
+}
+
+.sponsor-logos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sponsor-logos li {
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+}
+
+.sponsor-logos img {
+  max-block-size: 5rem;
+  inline-size: auto;
+}
+
+.brochure {
+  display: grid;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-inline-start: var(--stripe) solid var(--color-primary);
+}
+
+.brochure h2 {
+  font-size: 2rem;
+}
+
+.brochure p {
+  margin: 0;
+}
+
+@media (min-width: 48rem) {
+  .brochure {
+    grid-template-columns: 1fr auto;
+    padding: var(--space-5);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Contact form
+ * ------------------------------------------------------------------------ */
+.contact {
+  display: grid;
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .contact {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+}
+
+.contact-form {
+  scroll-margin-block-start: var(--space-3);
+  display: grid;
+  gap: var(--space-4) var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-block-start: var(--stripe) solid var(--color-accent);
+}
+
+.contact-form > * {
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .contact-form {
+    grid-template-columns: 1fr 1fr;
+    padding: var(--space-5);
+  }
+
+  .contact-form > * {
+    grid-column: 1 / -1;
+  }
+
+  .contact-form > .field-half {
+    grid-column: auto;
+  }
+
+  .contact-form > .button {
+    justify-self: start;
+  }
+}
+
+.required-hint {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field label {
+  font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea {
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: var(--space-2) 0.75rem;
+  border: 2px solid var(--color-line);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.field textarea {
+  min-block-size: 10rem;
+  resize: vertical;
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  border-color: var(--color-primary);
+  outline-offset: 1px;
+}
+
+.field [aria-invalid="true"] {
+  border-color: var(--color-error);
+  border-inline-start-width: 0.375rem;
+}
+
+.field-error {
+  margin: 0;
+  color: var(--color-error);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.error-summary,
+.form-banner {
+  --focus: var(--color-error);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-error-bg);
+  border-inline-start: var(--stripe) solid var(--color-error);
+}
+
+.error-summary p {
+  margin-block-end: var(--space-2);
+  font-weight: 700;
+}
+
+.error-summary ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.error-summary a {
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.form-banner {
+  font-weight: 700;
+}
+
+.contact-form .button {
+  min-inline-size: 12rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * Message pages (thanks, 404, 429, 503)
+ * ------------------------------------------------------------------------ */
+.message {
+  padding-block: var(--space-6) 0;
+}
+
+.message h1 {
+  font-size: clamp(3rem, 2rem + 5vw, 5.5rem);
+  max-inline-size: 14ch;
+}
+
+.message-email {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------------
+ * Footer: zellige strip on top, then the essentials.
+ * ------------------------------------------------------------------------ */
+.site-footer {
+  --focus: var(--color-accent);
+  position: relative;
+  padding-block: calc(3rem + var(--space-5)) var(--space-5);
+  background: var(--color-night);
+  color: var(--color-night-text);
+  font-size: 0.9375rem;
+}
+
+.site-footer::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 3rem;
+  background: url("../img/pattern.svg") center / 48px 48px;
+  border-block-end: 2px solid var(--color-accent);
+  opacity: 0.6;
+}
+
+.site-footer a {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.site-footer-inner {
+  display: grid;
+  gap: var(--space-3) var(--space-5);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.footer-brand {
+  color: var(--color-surface);
+}
+
+.footer-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.0625rem;
+}
+
+.footer-links li + li {
+  margin-block-start: var(--space-2);
+}
+
+.first-attribution,
+.copyright {
+  font-size: 0.875rem;
+}
+
+@media (min-width: 48rem) {
+  .site-footer-inner {
+    grid-template-columns: auto 1fr;
+  }
+
+  .footer-brand {
+    grid-row: span 3;
+    align-self: start;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion and right-to-left
+ * ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Gradients and transforms are physical; mirror them for right-to-left. */
+[dir="rtl"] .hero::before {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, rgb(0 0 0 / 0.5) 35%, transparent 75%);
+  mask-image: linear-gradient(to right, #000 0%, rgb(0 0 0 / 0.5) 35%, transparent 75%);
+}
+
+[dir="rtl"] .hero::after {
+  transform-origin: 100% 50%;
+}
+
+[dir="rtl"] .tier::before {
+  scale: -1 1;
+}
