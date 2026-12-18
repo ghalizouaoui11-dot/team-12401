@@ -135,7 +135,7 @@ async fn sponsor_happy_path_from_form_to_email() {
     let options = select_options(&page, "interest");
     let (tier_id, tier_label) = options
         .iter()
-        .find(|(value, _)| value != "other")
+        .find(|(value, _)| !value.is_empty() && value != "other")
         .cloned()
         .expect("at least one tier");
     assert!(options.iter().any(|(v, _)| v == "other"), "{options:?}");
@@ -173,7 +173,7 @@ async fn french_sponsor_submission_is_delivered_with_the_french_tier_name() {
     let (_, _, page) = get(app(state.clone()), "/fr/sponsors").await;
     let (tier_id, tier_label) = select_options(&page, "interest")
         .into_iter()
-        .find(|(value, _)| value != "other")
+        .find(|(value, _)| !value.is_empty() && value != "other")
         .unwrap();
     let mut fields = valid_fields(&aged_token(&state));
     set(&mut fields, "interest", &tier_id);

@@ -4,11 +4,12 @@ use std::collections::BTreeMap;
 
 use axum::body::Body;
 use axum::http::Request;
-use common::{get, get_with, test_state};
+use common::{get, get_with, post_form, test_state};
 use http_body_util::BodyExt;
 use team12401::form::{ContactForm, Field};
 use team12401::lang::Lang;
-use team12401::views::{FormView, MessageKind, message_page, sponsors_page};
+use team12401::spam::sign_token;
+use team12401::views::{FormView, MessageKind, message_page, now_unix, sponsors_page};
 use team12401::{AppState, app};
 use tower::ServiceExt;
 
@@ -397,6 +398,178 @@ async fn no_page_has_inline_script_or_style_in_either_language() {
         assert!(!lower.contains("javascript:"), "{path}: javascript: URL");
         for handler in [" onclick=", " onload=", " onerror=", " onsubmit="] {
             assert!(!lower.contains(handler), "{path}: {handler}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn error_and_thanks_pages_never_mark_nav_aria_current_or_emit_og_tags() {
+    let state = test_state();
+    for kind in [
+        MessageKind::NotFound,
+        MessageKind::RateLimited,
+        MessageKind::SendFailed,
+    ] {
+        for lang in Lang::ALL {
+            let res = message_page(&state, lang, kind);
+            assert_eq!(
+                res.headers()
+                    .get("cache-control")
+                    .and_then(|v| v.to_str().ok()),
+                Some("no-store"),
+                "{kind:?} {lang:?} must set Cache-Control: no-store"
+            );
+            let bytes = res.into_body().collect().await.unwrap().to_bytes();
+            let body = String::from_utf8(bytes.to_vec()).unwrap();
+            assert!(
+                !body.contains("aria-current=\"page\""),
+                "{kind:?} {lang:?} must not mark any nav item as current"
+            );
+            assert!(
+                !body.contains("property=\"og:url\""),
+                "{kind:?} {lang:?} must not emit og:url"
+            );
+        }
+    }
+
+    let (status, _, body) = get(app(state), "/fr/sponsors/thanks").await;
+    assert_eq!(status, 200);
+    assert!(
+        !body.contains("aria-current=\"page\""),
+        "thanks page must not mark any nav item as current"
+    );
+    assert!(
+        !body.contains("property=\"og:url\""),
+        "thanks page must not emit og:url"
+    );
+}
+
+#[tokio::test]
+async fn indexable_pages_include_og_locale_alternate() {
+    let state = test_state();
+    let (status, _, fr_body) = get(app(state.clone()), "/fr/").await;
+    assert_eq!(status, 200);
+    assert!(
+        fr_body.contains("<meta property=\"og:locale:alternate\" content=\"en_US\">"),
+        "French home must include en_US og:locale:alternate"
+    );
+
+    let (status, _, en_body) = get(app(state), "/en/").await;
+    assert_eq!(status, 200);
+    assert!(
+        en_body.contains("<meta property=\"og:locale:alternate\" content=\"fr_MA\">"),
+        "English home must include fr_MA og:locale:alternate"
+    );
+}
+
+#[tokio::test]
+async fn error_summary_includes_field_labels_heading_and_title_prefix() {
+    let state = test_state();
+    let token = sign_token(&state.config.form_secret, now_unix() - 10);
+    let fields = [
+        ("name", ""),
+        ("organisation", ""),
+        ("email", ""),
+        ("phone", ""),
+        ("interest", ""),
+        ("message", ""),
+        ("extra_info", ""),
+        ("token", token.as_str()),
+    ];
+    let (status, _, body) = post_form(app(state), "/en/sponsors/contact", &fields, None).await;
+    assert_eq!(status, 422);
+    assert!(
+        body.contains("<title>Error: "),
+        "title must have Error: prefix"
+    );
+    assert!(
+        body.contains("<h3 id=\"error-summary-title\">"),
+        "error summary must use h3 heading"
+    );
+    assert!(
+        body.contains("aria-labelledby=\"error-summary-title\""),
+        "error summary must be labelled by its heading"
+    );
+    for (id, label) in [
+        ("name", "Your name:"),
+        ("organisation", "Organisation:"),
+        ("email", "Email address:"),
+        ("interest", "I am interested in:"),
+        ("message", "Message:"),
+    ] {
+        let needle = format!("<a href=\"#{id}\">{label} ");
+        assert!(
+            body.contains(&needle),
+            "error summary missing link for {id}: expected {needle:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn contact_form_has_empty_select_option_minlength_and_safe_honeypot() {
+    let (_, _, body) = get(app(test_state()), "/en/sponsors").await;
+    assert!(
+        body.contains("<option value=\"\""),
+        "interest select must have empty placeholder option"
+    );
+    assert!(
+        body.contains("minlength=\"20\""),
+        "message textarea must have minlength=20"
+    );
+    assert!(
+        body.contains("name=\"extra_info\""),
+        "honeypot must use extra_info"
+    );
+    assert!(
+        body.contains("autocomplete=\"one-time-code\""),
+        "honeypot must use autocomplete=one-time-code"
+    );
+    assert!(
+        body.contains("Leave this blank"),
+        "honeypot must use localized label"
+    );
+    assert!(
+        !body.contains("name=\"website\""),
+        "honeypot must not use name=website"
+    );
+}
+
+#[tokio::test]
+async fn external_links_have_noreferrer_and_brochure_has_download() {
+    let state = test_state();
+    for (path, hint, brochure_file) in [
+        ("/en/", "opens in a new tab", None),
+        ("/fr/", "ouvre dans un nouvel onglet", None),
+        (
+            "/en/sponsors",
+            "opens in a new tab",
+            Some("/static/docs/sponsorship-en.pdf"),
+        ),
+        (
+            "/fr/sponsors",
+            "ouvre dans un nouvel onglet",
+            Some("/static/docs/sponsorship-fr.pdf"),
+        ),
+    ] {
+        let (status, _, body) = get(app(state.clone()), path).await;
+        assert_eq!(status, 200, "{path}");
+        assert!(
+            !body.contains("rel=\"noopener\""),
+            "{path}: target=_blank links must include noreferrer"
+        );
+        assert!(
+            body.contains("rel=\"noopener noreferrer\""),
+            "{path}: expected rel=\"noopener noreferrer\""
+        );
+        assert!(
+            body.contains(&format!("<span class=\"sr-only\"> ({hint})</span>")),
+            "{path}: missing new-tab screen-reader hint"
+        );
+        if let Some(brochure) = brochure_file {
+            assert!(
+                body.contains(&format!("href=\"{brochure}\" download")),
+                "{path}: brochure link must have download attribute"
+            );
         }
     }
 }

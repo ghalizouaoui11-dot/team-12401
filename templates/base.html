@@ -13,17 +13,18 @@
 <link rel="alternate" hreflang="{{ code }}" href="{{ href }}">
 {% endfor %}
 <link rel="alternate" hreflang="x-default" href="{{ page.abs(&page.default_lang) }}">
-{% endif %}
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{ page.title }}">
 <meta property="og:description" content="{{ page.description }}">
 <meta property="og:url" content="{{ page.abs(&page.lang) }}">
 <meta property="og:locale" content="{{ page.og_locale() }}">
+<meta property="og:locale:alternate" content="{{ page.og_locale_alternate() }}">
 <meta property="og:image" content="{{ page.base_url }}/static/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{{ page.t.meta.og_image_alt }}">
 <meta name="twitter:card" content="summary_large_image">
+{% endif %}
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/static/fonts/big-shoulders-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/lexend-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -54,8 +55,8 @@
 <div class="wrap site-footer-inner">
 <p class="footer-brand" aria-hidden="true"><span class="brand-number">{{ page.site.team_number }}</span> <span class="brand-name">{{ page.site.team_name }}</span></p>
 <ul class="footer-links">
-<li><a href="{{ page.site.instagram_url }}" rel="noopener" target="_blank">{{ page.t.footer.instagram }}</a> {{ page.site.instagram_handle }}</li>
-<li><a href="mailto:{{ page.site.contact_email }}">{{ page.t.footer.contact }}</a>: {{ page.site.contact_email }}</li>
+<li>{{ page.t.footer.instagram }}: <a href="{{ page.site.instagram_url }}" rel="noopener noreferrer" target="_blank">{{ page.site.instagram_handle }}<span class="sr-only"> ({{ page.t.meta.new_tab_hint }})</span></a></li>
+<li>{{ page.t.footer.contact }}: <a href="mailto:{{ page.site.contact_email }}">{{ page.site.contact_email }}</a></li>
 </ul>
 <p class="first-attribution">{{ page.t.footer.first_attribution }}</p>
 <p class="copyright">&copy; {{ page.year }} {{ page.site.team_number }} {{ page.site.team_name }}, {{ page.country() }}. {{ page.t.footer.rights }}</p>

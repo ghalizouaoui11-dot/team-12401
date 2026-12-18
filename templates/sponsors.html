@@ -29,8 +29,8 @@
 {% else %}
 <ul class="sponsor-logos">
 {% for s in current %}
-<li>
-{% if let Some(url) = s.url %}<a href="{{ url }}" rel="noopener" target="_blank"><img src="/static/{{ s.logo }}" alt="{{ s.name }}" loading="lazy"></a>{% else %}<img src="/static/{{ s.logo }}" alt="{{ s.name }}" loading="lazy">{% endif %}
+<li data-tier="{{ s.tier }}">
+{% if let Some(url) = s.url %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank"><img src="/static/{{ s.logo }}" alt="{{ s.name }}" loading="lazy"><span class="sr-only"> ({{ page.t.meta.new_tab_hint }})</span></a>{% else %}<img src="/static/{{ s.logo }}" alt="{{ s.name }}" loading="lazy">{% endif %}
 </li>
 {% endfor %}
 </ul>
@@ -41,7 +41,7 @@
 <h2>{{ page.t.sponsors.brochure_title }}</h2>
 <p>{{ page.t.sponsors.brochure_body }}</p>
 </div>
-<p class="actions"><a class="button" href="/static/{{ brochure }}">{{ page.t.sponsors.brochure_button }}</a></p>
+<p class="actions"><a class="button" href="/static/{{ brochure }}" download>{{ page.t.sponsors.brochure_button }}</a></p>
 </section>
 <section class="section wrap contact">
 <div class="contact-intro">

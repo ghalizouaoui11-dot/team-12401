@@ -1,5 +1,6 @@
 //! Askama template structs, the shared layout context and render helpers.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -9,7 +10,7 @@ use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
 use sha2::{Digest, Sha256};
 
-use crate::content::{Person, Site, Sponsor, Strings, Team, Tier};
+use crate::content::{FormStrings, Person, Site, Sponsor, Strings, Team, Tier};
 use crate::form::{ContactForm, Field};
 use crate::lang::Lang;
 use crate::spam::sign_token;
@@ -62,6 +63,15 @@ fn year_from_unix(unix: u64) -> u64 {
     yoe + era * 400 + u64::from(month <= 2)
 }
 
+/// Top-level navigation section highlighted via `aria-current="page"`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageSection {
+    Home,
+    Team,
+    Sponsors,
+    None,
+}
+
 /// Layout context shared by every page.
 pub struct Page<'a> {
     pub lang: Lang,
@@ -69,7 +79,8 @@ pub struct Page<'a> {
     pub site: &'a Site,
     /// Path after the language prefix, e.g. `"team"`; empty for the home page.
     pub path_suffix: &'static str,
-    pub title: &'a str,
+    pub section: PageSection,
+    pub title: Cow<'a, str>,
     pub description: &'a str,
     /// Absolute base URL without a trailing slash.
     pub base_url: &'a str,
@@ -85,7 +96,7 @@ impl<'a> Page<'a> {
         state: &'a AppState,
         lang: Lang,
         path_suffix: &'static str,
-        title: &'a str,
+        title: impl Into<Cow<'a, str>>,
         description: &'a str,
     ) -> Page<'a> {
         Page {
@@ -93,7 +104,8 @@ impl<'a> Page<'a> {
             t: state.content.strings(lang),
             site: &state.content.site,
             path_suffix,
-            title,
+            section: PageSection::None,
+            title: title.into(),
             description,
             base_url: trim_base(&state.config.base_url),
             asset_version: &state.asset_version,
@@ -144,6 +156,13 @@ impl<'a> Page<'a> {
         }
     }
 
+    pub fn og_locale_alternate(&self) -> &'static str {
+        match self.lang {
+            Lang::Fr => "en_US",
+            Lang::En => "fr_MA",
+        }
+    }
+
     pub fn home_url(&self) -> String {
         format!("/{}/", self.lang.code())
     }
@@ -157,15 +176,15 @@ impl<'a> Page<'a> {
     }
 
     pub fn is_home(&self) -> bool {
-        self.path_suffix.is_empty()
+        self.section == PageSection::Home
     }
 
     pub fn is_team(&self) -> bool {
-        self.path_suffix == "team"
+        self.section == PageSection::Team
     }
 
     pub fn is_sponsors(&self) -> bool {
-        self.path_suffix.starts_with("sponsors")
+        self.section == PageSection::Sponsors
     }
 
     pub fn country(&self) -> &str {
@@ -230,9 +249,22 @@ impl<'a> FormView<'a> {
         !self.errors.is_empty()
     }
 
-    /// `(input id, message)` for the error summary, in form order.
-    pub fn summary(&self) -> Vec<(&'static str, &'a str)> {
-        self.errors.iter().map(|(f, m)| (f.id(), *m)).collect()
+    /// `(input id, localized label, message)` for the error summary, in form order.
+    pub fn summary<'b>(&self, labels: &'b FormStrings) -> Vec<(&'static str, &'b str, &'a str)> {
+        self.errors
+            .iter()
+            .map(|(f, m)| {
+                let label = match f {
+                    Field::Name => labels.name.as_str(),
+                    Field::Organisation => labels.organisation.as_str(),
+                    Field::Email => labels.email.as_str(),
+                    Field::Phone => labels.phone.as_str(),
+                    Field::Interest => labels.interest.as_str(),
+                    Field::Message => labels.message.as_str(),
+                };
+                (f.id(), label, *m)
+            })
+            .collect()
     }
 }
 
@@ -287,19 +319,21 @@ pub fn render(t: impl Template, status: StatusCode) -> Response {
 
 pub fn home_page(state: &AppState, lang: Lang) -> Response {
     let meta = &state.content.strings(lang).meta;
-    let page = Page::new(state, lang, "", &meta.home_title, &meta.home_description);
+    let mut page = Page::new(state, lang, "", &meta.home_title, &meta.home_description);
+    page.section = PageSection::Home;
     render(HomeTpl { page }, StatusCode::OK)
 }
 
 pub fn team_page(state: &AppState, lang: Lang) -> Response {
     let meta = &state.content.strings(lang).meta;
-    let page = Page::new(
+    let mut page = Page::new(
         state,
         lang,
         "team",
         &meta.team_title,
         &meta.team_description,
     );
+    page.section = PageSection::Team;
     render(
         TeamTpl {
             page,
@@ -317,14 +351,18 @@ pub fn sponsors_page<'a>(
     form: FormView<'a>,
     status: StatusCode,
 ) -> Response {
-    let meta = &state.content.strings(lang).meta;
-    let page = Page::new(
-        state,
-        lang,
-        "sponsors",
-        &meta.sponsors_title,
-        &meta.sponsors_description,
-    );
+    let strings = state.content.strings(lang);
+    let meta = &strings.meta;
+    let title: Cow<'a, str> = if form.has_errors() || form.banner.is_some() {
+        Cow::Owned(format!(
+            "{}{}",
+            strings.errors.title_prefix, meta.sponsors_title
+        ))
+    } else {
+        Cow::Borrowed(&meta.sponsors_title)
+    };
+    let mut page = Page::new(state, lang, "sponsors", title, &meta.sponsors_description);
+    page.section = PageSection::Sponsors;
     let sponsors = &state.content.sponsors;
     render(
         SponsorsTpl {
@@ -347,6 +385,7 @@ pub fn thanks_page(state: &AppState, lang: Lang) -> Response {
         &meta.thanks_title,
         &meta.sponsors_description,
     );
+    page.section = PageSection::None;
     page.noindex = true;
     render(ThanksTpl { page }, StatusCode::OK)
 }
@@ -381,8 +420,9 @@ pub fn message_page(state: &AppState, lang: Lang, kind: MessageKind) -> Response
         ),
     };
     let mut page = Page::new(state, lang, "", heading, body);
+    page.section = PageSection::None;
     page.noindex = true;
-    render(
+    crate::routes::contact::no_store(render(
         MessageTpl {
             page,
             heading,
@@ -390,7 +430,7 @@ pub fn message_page(state: &AppState, lang: Lang, kind: MessageKind) -> Response
             show_email,
         },
         status,
-    )
+    ))
 }
 
 #[cfg(test)]
@@ -495,14 +535,15 @@ mod tests {
     #[test]
     fn page_section_flags() {
         let state = test_state();
-        let flags = |suffix: &'static str| {
-            let p = Page::new(&state, Lang::En, suffix, "t", "d");
+        let flags = |section: PageSection| {
+            let mut p = Page::new(&state, Lang::En, "", "t", "d");
+            p.section = section;
             (p.is_home(), p.is_team(), p.is_sponsors())
         };
-        assert_eq!(flags(""), (true, false, false));
-        assert_eq!(flags("team"), (false, true, false));
-        assert_eq!(flags("sponsors"), (false, false, true));
-        assert_eq!(flags("sponsors/thanks"), (false, false, true));
+        assert_eq!(flags(PageSection::Home), (true, false, false));
+        assert_eq!(flags(PageSection::Team), (false, true, false));
+        assert_eq!(flags(PageSection::Sponsors), (false, false, true));
+        assert_eq!(flags(PageSection::None), (false, false, false));
     }
 
     #[test]
@@ -512,6 +553,8 @@ mod tests {
         let en = Page::new(&state, Lang::En, "", "t", "d");
         assert_eq!(fr.og_locale(), "fr_MA");
         assert_eq!(en.og_locale(), "en_US");
+        assert_eq!(fr.og_locale_alternate(), "en_US");
+        assert_eq!(en.og_locale_alternate(), "fr_MA");
         assert_eq!(fr.country(), state.content.site.country_fr);
         assert_eq!(en.country(), state.content.site.country_en);
 
@@ -557,9 +600,13 @@ mod tests {
         assert_eq!(view.err("nonsense"), None);
         assert!(view.has_errors());
         // Summary follows form order (name before email), not insertion order.
+        let labels = &state.content.en.form;
         assert_eq!(
-            view.summary(),
-            vec![("name", "need name"), ("email", "bad email")]
+            view.summary(labels),
+            vec![
+                ("name", labels.name.as_str(), "need name"),
+                ("email", labels.email.as_str(), "bad email"),
+            ]
         );
     }
 
