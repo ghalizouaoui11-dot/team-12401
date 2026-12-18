@@ -18,7 +18,7 @@ skip_to_content = "Skip to content"
 menu = "Menu"
 
 [home]
-hero_kicker = "FRC Team 12401 · Casablanca, Morocco · Affiliated with Casablanca American School"
+hero_kicker = "FRC Team 12401 · Casablanca, Morocco"
 hero_title = "One of the first 10 FRC teams in Africa"
 hero_subtitle = "Team 12401 Placeholder is an independent, student-led, self-funded robotics engineering team in Casablanca, affiliated with Casablanca American School — designing industrial-scale competition robots and representing Morocco on the international FIRST® stage."
 hero_secondary_button = "Meet the team"

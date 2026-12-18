@@ -18,7 +18,7 @@ skip_to_content = "Aller au contenu"
 menu = "Menu"
 
 [home]
-hero_kicker = "Équipe FRC 12401 · Casablanca, Maroc · Affiliée à Casablanca American School"
+hero_kicker = "Équipe FRC 12401 · Casablanca, Maroc"
 hero_title = "L'une des 10 premières équipes FRC d'Afrique"
 hero_subtitle = "L'équipe 12401 Placeholder est une équipe de robotique indépendante, pilotée par des lycéens et entièrement autofinancée à Casablanca, affiliée à la Casablanca American School — concevant des robots de compétition de niveau industriel pour représenter le Maroc sur la scène internationale FIRST®."
 hero_secondary_button = "Découvrir l'équipe"
